@@ -8,7 +8,7 @@ ns.W = W
 local GOLD, WHITE, GREY = { 1, 0.82, 0 }, { 1, 1, 1 }, { 0.5, 0.5, 0.5 }
 local ROLE_SHEET = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES"
 local CLASS_SHEET = "Interface\\TargetingFrame\\UI-Classes-Circles"
-W.STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:14:14|t"
+W.STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t"
 
 function W.Sound(id)
 	if PREADB.uiSounds then PlaySound(id) end
@@ -24,11 +24,64 @@ function W.ClassMarkup(code, size)
 	return ("|T%s:%d:%d:0:0:256:256:%d:%d:%d:%d|t"):format(CLASS_SHEET, size, size, c[1], c[2], c[3], c[4])
 end
 
--- Same icons as the rows of the game's own group finder
-local FINDER_ROLE = { T = "tank", H = "heal", D = "dps" }
-function W.FinderIcon(key, size)
-	local name = FINDER_ROLE[key] and "role-micro-" .. FINDER_ROLE[key] or "class-" .. ns.CLASS[key].file:lower()
-	return ("|A:groupfinder-icon-%s:%d:%d|a"):format(name, size, size)
+local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+local LEADER = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
+
+-- One line of icons and texts, all centred on the same height.
+-- Real textures stay sharper than icons written inside a text.
+-- Items: { icon = role key, class code, "star" or "leader" }, or { text, r, g, b }. "gap" is the space after it.
+function W.Strip(parent, font, x, y, width, justify)
+	local strip = { icons = {}, texts = {} }
+	local function Icon(i)
+		local tex = strip.icons[i] or parent:CreateTexture(nil, "ARTWORK")
+		if not strip.icons[i] and tex.SetRoundLayoutToNearestPixel then tex:SetRoundLayoutToNearestPixel(true) end
+		strip.icons[i] = tex
+		return tex
+	end
+	local function Label(i)
+		local fs = strip.texts[i] or parent:CreateFontString(nil, "OVERLAY", font)
+		strip.texts[i] = fs
+		fs:SetWordWrap(false)
+		return fs
+	end
+	function strip:Set(items, size)
+		for _, tex in ipairs(self.icons) do tex:Hide() end
+		for _, fs in ipairs(self.texts) do fs:Hide() end
+		local icons, texts, used, parts = 0, 0, 0, {}
+		for _, item in ipairs(items) do
+			local part, w
+			if item.icon then
+				icons = icons + 1
+				part, w = Icon(icons), item.size or size
+				local data = ns.ROLE[item.icon] or ns.CLASS[item.icon]
+				local c = data and (data.coords or data.icon) or { 0, 256, 0, 256 }
+				part:SetTexture(ns.ROLE[item.icon] and ROLE_SHEET or data and CLASS_SHEET or item.icon == "star" and STAR or LEADER)
+				part:SetTexCoord(c[1] / 256, c[2] / 256, c[3] / 256, c[4] / 256)
+				part:SetSize(w, w)
+			else
+				texts = texts + 1
+				part = Label(texts)
+				part:SetWidth(0)
+				part:SetText(item[1])
+				part:SetTextColor(item[2] or 1, item[3] or 1, item[4] or 1)
+				w = part:GetStringWidth()
+				local room = width - used - (item.keep or 0)
+				if w > room then
+					w = math.max(1, room)
+					part:SetWidth(w)
+				end
+			end
+			parts[#parts + 1] = { part, used }
+			used = used + w + (item.gap or 3)
+		end
+		local start = justify == "RIGHT" and width - used or justify == "CENTER" and (width - used) / 2 or 0
+		for _, part in ipairs(parts) do
+			part[1]:ClearAllPoints()
+			part[1]:SetPoint("LEFT", parent, "TOPLEFT", x + start + part[2], -y)
+			part[1]:Show()
+		end
+	end
+	return strip
 end
 
 function W.ClassColor(code)

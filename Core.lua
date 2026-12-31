@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.3.2 beta"
+ns.VERSION = "0.3.3 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -176,7 +176,12 @@ function ns.CheckListing()
 	if InBattleground() then
 		ns.Unqueue("You entered a battleground: you left the premade queue.")
 	elseif active.kind == "solo" then
-		if InHomeGroup() then ns.Unqueue("You joined a group: you left the premade queue.") end
+		if InHomeGroup() and IsLeader() then
+			ns.Unqueue("Your group has started: use Create a group to find more players.")
+			ns.UI.StartGroup(active.bgs)
+		elseif InHomeGroup() then
+			ns.Unqueue("You joined a group: you left the premade queue.")
+		end
 	elseif not IsLeader() then
 		ns.Unqueue("You are no longer the group leader: the group left the premade queue.")
 	elseif ns.GroupCount() >= active.size then

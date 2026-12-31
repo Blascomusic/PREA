@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3-beta
+
+- Sharper and smaller icons, centred on their text.
+- Lighter cards in the lists, with the buttons side by side again.
+- Solo players also see both lists, solo players and groups, and can invite each other. The one who invites then gets the group form, already filled in.
+- "Wanted" is written next to the classes a group looks for.
+
 ## 0.3.2-beta
 
 - The lists look like the game's own group finder: name, level, class icon, battlegrounds and role icons.
