@@ -5,6 +5,9 @@
 Your PvP premade companion for World of Warcraft: Forever.
 
 PREA connects PvP players and helps them build groups for Warsong Gulch, Arathi Basin and Darkspear Islands.
+Please note that this is coded with AI (Claude) I really wanted something to connect people and help them make PvP somewhat easier. 
+
+PREA comes from the french sentence "Petit raid entre amis" that means Small raid between friends. 
 
 ## Features
 
@@ -39,7 +42,7 @@ Please open an issue at <https://github.com/Blascomusic/PREA/issues>. Contributi
 
 ## Licence and credits
 
-Copyright (C) 2026 Blasco. PREA is free software under the GNU General Public License, version 3. See `LICENSE.txt`. It comes with no warranty.
+PREA is free software under the GNU General Public License, version 3. See `LICENSE.txt`. It comes with no warranty.
 
 PREA contains no code from other addons and no game art files. It displays images and fonts that are already in your game client.
 
