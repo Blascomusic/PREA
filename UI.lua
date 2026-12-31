@@ -7,7 +7,7 @@ local UI = {}
 ns.UI = UI
 
 local WIDTH, HEIGHT = 600, 512
-local ROWS, ROW_HEIGHT = 8, 36
+local ROWS, ROW_HEIGHT = 6, 48
 local ROW_WIDTH = 512
 local pages, form, detected = {}, nil, nil
 local listTab = "solo" -- which list is open in group mode
@@ -302,7 +302,7 @@ local function RowTooltip(row, tip)
 	-- The comment from Blizzard's finder is protected text, so it is shown without being read.
 	if l.blizzard then
 		tip:AddLine(l.comment, 0.8, 0.8, 0.8, true)
-		tip:AddLine("Listed in Blizzard's Group Finder", 0.5, 0.5, 0.5)
+		tip:AddLine("Listed in group finder", 0.5, 0.5, 0.5)
 	elseif l.comment ~= "" then
 		tip:AddLine(l.comment, 0.8, 0.8, 0.8, true)
 	end
@@ -341,25 +341,28 @@ local function CreateRow(p, i)
 	local row = CreateFrame("Button", nil, p)
 	row:SetPoint("TOPLEFT", 24, -(100 + (i - 1) * ROW_HEIGHT))
 	row:SetSize(ROW_WIDTH, ROW_HEIGHT)
-	if i % 2 == 0 then
-		local stripe = row:CreateTexture(nil, "BACKGROUND")
-		stripe:SetAllPoints(row)
-		stripe:SetColorTexture(1, 1, 1, 0.05)
-	end
-	row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-	row:GetHighlightTexture():SetBlendMode("ADD")
-	row.name = W.Text(row, "GameFontNormal", 6, 5, 136)
-	row.comment = W.Text(row, "GameFontDisableSmall", 6, 21, 298)
-	row.col1 = W.Text(row, "GameFontHighlightSmall", 146, 5, 110)
-	row.col2 = W.Text(row, "GameFontHighlightSmall", 212, 5, 40)
-	row.col3 = W.Text(row, "GameFontHighlightSmall", 256, 5, 92)
-	row.message = W.Button(row, "Send message", 0, 8, 90, 20, function() ns.SendMessage(row.listing.name) end)
-	row.invite = W.Button(row, "Invite", 0, 8, 66, 20, function(self)
+	-- The card of the game's own group finder
+	local card = row:CreateTexture(nil, "BACKGROUND")
+	card:SetAtlas("common-button-list-mid2")
+	card:SetPoint("TOPLEFT", 0, -1)
+	card:SetPoint("BOTTOMRIGHT", 0, 1)
+	local hover = row:CreateTexture(nil, "HIGHLIGHT")
+	hover:SetAtlas("common-button-list-mid2-hover")
+	hover:SetBlendMode("ADD")
+	hover:SetAllPoints(card)
+	row.name = W.Text(row, "GameFontNormal", 10, 6, 236)
+	row.bgs = W.Text(row, "GameFontHighlightSmall", 10, 21, 236)
+	row.bgs:SetTextColor(0.4, 0.733, 1)
+	row.comment = W.Text(row, "GameFontDisableSmall", 10, 33, 236)
+	row.roles = W.Text(row, "GameFontHighlightSmall", 250, 0, 146)
+	row.classes = W.Text(row, "GameFontHighlightSmall", 250, 29, 146)
+	row.message = W.Button(row, "Send message", 0, 0, 108, 20, function() ns.SendMessage(row.listing.name) end)
+	row.invite = W.Button(row, "Invite", 0, 0, 108, 20, function(self)
 		ns.Invite(row.listing.name)
 		self:Disable()
 		C_Timer.After(5, function() self:Enable() end)
 	end)
-	row.ask = W.Button(row, "Ask for invitation", 0, 8, 108, 20, function() Ask(row.listing) end)
+	row.ask = W.Button(row, "Ask for invitation", 0, 0, 108, 20, function() Ask(row.listing) end)
 	row:RegisterForClicks("RightButtonUp")
 	row:SetScript("OnClick", function(self) OpenMenu(self, self.listing) end)
 	W.Tooltip(row, RowTooltip)
@@ -368,68 +371,83 @@ local function CreateRow(p, i)
 	return row
 end
 
-local function Place(button, right)
-	button:ClearAllPoints()
-	button:SetPoint("TOPLEFT", right - button:GetWidth(), -8)
-	button:Show()
-	return right - button:GetWidth() - 2
+local function Place(frame, x, y)
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", x, -y)
+	frame:Show()
 end
 
--- Name, then the three other columns: { x, width }
-local COLUMNS = {
-	solo = { { 6, 136 }, { 146, 108 }, { 254, 1 }, { 256, 92 } },
-	group = { { 6, 132 }, { 140, 54 }, { 194, 30 }, { 226, 82 } },
-}
-local function PlaceColumn(text, col, y, x)
-	text:ClearAllPoints()
-	text:SetPoint("TOPLEFT", (x or 0) + col[1], -y)
-	text:SetWidth(col[2])
+-- Full names while there is room, then short ones
+local function BGNames(l)
+	if l.other then return l.other end
+	if #l.bgs > 2 then return BGShort(l.bgs) end
+	local out = {}
+	for _, bg in ipairs(ns.BGS) do
+		if l.bgs:find(bg.key, 1, true) then out[#out + 1] = bg.name .. (ns.weekly == bg.key and " " .. W.STAR or "") end
+	end
+	return table.concat(out, ", ")
+end
+
+-- Roles a group chose to look for: icon, then players it has / wants.
+local function RoleProgress(l, missing, separator)
+	local out = {}
+	for _, role in ipairs(ns.ROLES) do
+		local need, have = l.need[role.key], l.have[role.key]
+		if need > 0 then
+			out[#out + 1] = ("%s |cff%s%d/%d|r"):format(W.FinderIcon(role.key, 18), have >= need and "20ff20" or missing, have, need)
+		end
+	end
+	return table.concat(out, separator)
 end
 
 local function FillRow(row, l, mode)
 	row.listing = l
 	row:Show()
-	row.name:SetText(l.name)
-	row.name:SetTextColor(W.ClassColor(l.class))
-	row.comment:SetText(l.comment)
-	row.message:Hide() row.invite:Hide() row.ask:Hide()
-	local cols = COLUMNS[l.kind]
-	for i, cell in ipairs({ row.col1, row.col2, row.col3 }) do PlaceColumn(cell, cols[i + 1], 5) end
-	local right = ROW_WIDTH - 4
-	if l.kind == "solo" then
-		local spec = l.specText or ns.SpecName(ns.CLASS[l.class], l.spec) or ns.CLASS[l.class].name
-		local icons = l.roles:gsub(".", function(key) return W.RoleMarkup(key, 15) end)
-		row.col1:SetText(icons .. " " .. spec)
-		row.col2:SetText("")
-		row.col3:SetText(l.other or BGShort(l.bgs))
-		right = Place(row.invite, right)
+	local group = l.kind == "group"
+	local name = W.Colored(l.class, l.name)
+	if group then
+		name = "|A:groupfinder-icon-leader:12:15|a " .. name
 	else
-		row.col1:SetText(l.other or BGShort(l.bgs))
-		row.col2:SetText(l.size and l.count .. "/" .. l.size or tostring(l.count))
-		-- Missing roles with their number, then classes while there is room.
-		local icons, room, hidden = "", 76, 0
-		for key in l.want:gmatch(".") do
-			local missing = ns.ROLE[key] and l.need[key] - l.have[key]
-			local width = missing and (missing > 9 and 29 or 23) or 14
-			if hidden == 0 and room >= width then
-				icons, room = icons .. W.WantMarkup(key, 14) .. (missing and missing .. " " or ""), room - width
-			else
-				hidden = hidden + 1
-			end
-		end
-		row.col3:SetText(l.want == "" and "Anyone" or icons .. (hidden > 0 and "+" .. hidden or ""))
-		if mode == "solo" then
-			row.ask:SetEnabled(CanAsk(l))
-			right = Place(row.ask, right)
-		end
+		name = name .. (l.level > 0 and (" |cff808080Lvl %d|r "):format(l.level) or " ") .. W.FinderIcon(l.class, 16)
 	end
-	Place(row.message, right)
+	row.name:SetText(name)
+	row.bgs:SetText(BGNames(l))
+	local style = l.playstyle and GetGeneralPlaystyleString and GetGeneralPlaystyleString(l.playstyle) or ""
+	if style ~= "" then
+		row.comment:SetText(style)
+		row.comment:SetTextColor(0.1, 1, 0.1)
+	else
+		row.comment:SetText(l.comment)
+		row.comment:SetTextColor(0.5, 0.5, 0.5)
+	end
+
+	local classes = ""
+	if not group then
+		local roles = ""
+		for _, role in ipairs(ns.ROLES) do
+			if l.roles:find(role.key, 1, true) then roles = roles .. W.FinderIcon(role.key, 20) end
+		end
+		row.roles:SetText("Roles: " .. roles)
+	elseif l.need then
+		local roles = RoleProgress(l, "ffffff", "  ")
+		row.roles:SetText(roles ~= "" and roles or "Any role")
+		classes = l.classes:gsub(".", function(key) return W.FinderIcon(key, 15) end)
+	else -- the game's finder doesn't tell which roles are missing
+		row.roles:SetText(("Members: %d"):format(l.count))
+	end
+	row.classes:SetText(classes)
+	Place(row.roles, 250, classes ~= "" and 10 or 18)
+
+	local action = not group and row.invite or mode == "solo" and row.ask or nil
+	row.invite:Hide() row.ask:Hide()
+	if action == row.ask then row.ask:SetEnabled(CanAsk(l)) end
+	if action then Place(action, ROW_WIDTH - 114, 25) end
+	Place(row.message, ROW_WIDTH - 114, action and 4 or 14)
 end
 
 local function CreateList()
 	local p = Page("list")
-	p.headers = {}
-	for i = 1, 4 do p.headers[i] = W.Text(p, "GameFontNormalSmall", 24, 82, 90) end
+	p.title = W.Text(p, "GameFontNormal", 28, 81, 330)
 	p.all = W.Check(p, "All battlegrounds", 380, 76, 116, function(on)
 		form.showAll = on
 		Comm.SearchBlizzard(20)
@@ -445,7 +463,6 @@ local function CreateList()
 	end)
 	for i = 1, ROWS do p.rows[i] = CreateRow(p, i) end
 	p.empty = W.Text(p, "GameFontDisable", 40, 220, WIDTH - 110, "CENTER")
-	p.online = W.Text(p, "GameFontDisableSmall", 40, 242, WIDTH - 110, "CENTER")
 
 	p.edit = W.Button(p, "Back", 24, 402, 90, 24, function()
 		UI.ShowPage(Mode() == "solo" and "soloForm" or "groupForm")
@@ -466,18 +483,6 @@ local function CreateList()
 	p.tabGroup = W.Tab(p, 160, 433, 140, function() listTab = "group" Comm.SearchBlizzard(20) UI.ShowPage("list") end)
 end
 
--- "1/2 tanks, 2/3 healers" with icons, red while someone is missing
-local function RoleProgress(l)
-	local out = ""
-	for _, role in ipairs(ns.ROLES) do
-		local need, have = l.need[role.key], l.have[role.key]
-		if need > 0 then
-			out = out .. ("  %s|cff%s%d/%d|r"):format(W.RoleMarkup(role.key, 14), have >= need and "20ff20" or "ff6060", have, need)
-		end
-	end
-	return out
-end
-
 local function UpdateList(p)
 	local mode = Mode()
 	local kind = mode == "solo" and "group" or listTab
@@ -493,11 +498,7 @@ local function UpdateList(p)
 	end
 	if form.showAll or bgs == "" then bgs = nil end
 
-	local labels = kind == "solo" and { "Name", "Role", "", "Battlegrounds" } or { "Leader", "BG", "Size", "Looking for" }
-	for i, header in ipairs(p.headers) do
-		header:SetText(labels[i])
-		PlaceColumn(header, COLUMNS[kind][i], 82, 24)
-	end
+	p.title:SetText(kind == "solo" and "Players looking for a group" or "Groups looking for players")
 	p.all:SetChecked(form.showAll)
 
 	local list = ns.GetListings(kind, bgs, kind == "solo" and want or nil)
@@ -514,13 +515,11 @@ local function UpdateList(p)
 	end
 	p.empty:SetShown(#list == 0)
 	p.empty:SetText(kind == "solo" and "No solo player in the queue right now." or "No group in the queue right now.")
-	p.online:SetShown(#list == 0)
-	p.online:SetText(("PREA users online now: %d - Found in Blizzard's Group Finder: %d"):format(Comm.MemberCount(), Comm.found))
 
 	p.leave:SetEnabled(ns.active ~= nil)
 	if ns.active and Comm.ChannelID() then
 		p.status:SetText("|cff20ff20In queue:|r " .. BGShort(ns.active.bgs)
-			.. (ns.active.kind == "group" and ("  %d/%d"):format(ns.active.count, ns.active.size) .. RoleProgress(ns.active) or ""))
+			.. (ns.active.kind == "group" and ("  %d/%d"):format(ns.active.count, ns.active.size) .. "  " .. RoleProgress(ns.active, "ff6060", "  ") or ""))
 	elseif ns.active then
 		p.status:SetText("|cffff8020Connecting...|r")
 	else

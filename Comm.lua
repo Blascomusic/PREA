@@ -410,7 +410,7 @@ function Comm.OnMessage(prefix, text, channel, sender)
 		listing.name, listing.seen = sender, GetTime()
 		Comm.listings[sender] = listing
 		if listing.kind == "solo" then ns.RememberRoles(sender, listing.roles) end
-		if isNew then ns.OnArrival(listing) end
+		if isNew or listing.kind == "group" then ns.OnArrival(listing) end -- a group counts from its second player
 		RefreshSoon()
 	end
 end
@@ -558,7 +558,7 @@ local function ReadResult(id)
 		kind = info.numMembers > 1 and "group" or "solo",
 		class = class.code, spec = 0, specText = leader.specName, level = leader.level or 0,
 		roles = roles ~= "" and roles or "D",
-		bgs = bgs, other = bgs == "" and other or nil, count = info.numMembers, want = "",
+		bgs = bgs, other = bgs == "" and other or nil, count = info.numMembers, want = "", playstyle = info.generalPlaystyle,
 		comment = info.comment, -- protected text: may be displayed, never inspected
 	}
 end

@@ -24,8 +24,11 @@ function W.ClassMarkup(code, size)
 	return ("|T%s:%d:%d:0:0:256:256:%d:%d:%d:%d|t"):format(CLASS_SHEET, size, size, c[1], c[2], c[3], c[4])
 end
 
-function W.WantMarkup(key, size)
-	return ns.ROLE[key] and W.RoleMarkup(key, size) or W.ClassMarkup(key, size)
+-- Same icons as the rows of the game's own group finder
+local FINDER_ROLE = { T = "tank", H = "heal", D = "dps" }
+function W.FinderIcon(key, size)
+	local name = FINDER_ROLE[key] and "role-micro-" .. FINDER_ROLE[key] or "class-" .. ns.CLASS[key].file:lower()
+	return ("|A:groupfinder-icon-%s:%d:%d|a"):format(name, size, size)
 end
 
 function W.ClassColor(code)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2-beta
+
+- The lists look like the game's own group finder: name, level, class icon, battlegrounds and role icons.
+- Groups show the roles they chose to look for, with the players they have and want (2/3 healers).
+- A group appears in the list from its second player.
+- Shorter texts.
+
 ## 0.3.1-beta
 
 - Creating a group no longer blocks the search in Blizzard's Group Finder: the game allows only one such action per click.

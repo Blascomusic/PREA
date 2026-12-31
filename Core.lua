@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.3.1 beta"
+ns.VERSION = "0.3.2 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -205,7 +205,7 @@ end
 
 local function Interesting(l)
 	local active = ns.active
-	if not active or l.kind == active.kind or ns.Bracket(l.level) ~= ns.Bracket(ns.Level()) or ns.IsIgnored(l.name) then return false end
+	if not active or l.kind == active.kind or l.kind == "group" and l.count < 2 or ns.Bracket(l.level) ~= ns.Bracket(ns.Level()) or ns.IsIgnored(l.name) then return false end
 	local common = false
 	for key in l.bgs:gmatch(".") do common = common or active.bgs:find(key, 1, true) ~= nil end
 	return common and (active.kind == "solo" or active.want == "" or ns.Score(l, active.want) > 0)
@@ -252,6 +252,7 @@ function ns.GetListings(kind, bgs, want)
 	local out, bracket = {}, ns.Bracket(ns.Level())
 	local function Add(listing)
 		if listing.kind ~= kind or ns.IsIgnored(listing.name) then return end
+		if kind == "group" and listing.count < 2 then return end -- a leader still alone is not a group yet
 		if listing.level > 0 and ns.Bracket(listing.level) ~= bracket then return end -- 0 when the game doesn't tell
 		if bgs and listing.bgs ~= "" then
 			local common = false
