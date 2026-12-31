@@ -436,6 +436,14 @@ end
 local PVP_CATEGORY = 118
 Comm.blizzard = {}
 local searching = false
+local lastSearch = -1000
+local resultNames = {} -- names by result id, for the last search made by PREA
+Comm.found = 0         -- how many listings the game said it found
+
+-- WoW: Forever allows one protected call per click. Listing or unlisting the group uses
+-- it, so no search is made in the same click.
+local clickUsed = -1
+local function UseClick() clickUsed = GetTime() end
 
 local function ActivityBG(activityID)
 	local info = C_LFGList.GetActivityInfoTable(activityID)
@@ -475,6 +483,7 @@ function Comm.ListOnBlizzard(bgKey)
 	end
 	local data = { activityIDs = { best }, generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.FunSerious }
 	PREACharDB.blizzardListed = true
+	UseClick()
 	if exists then
 		C_LFGList.UpdateListing(data)
 	elseif C_LFGList.CreateListing(data) == false then
@@ -491,6 +500,7 @@ end
 function Comm.UnlistOnBlizzard()
 	if not PREACharDB.blizzardListed then return end
 	if C_LFGList.HasActiveEntryInfo() then
+		UseClick()
 		C_LFGList.RemoveListing()
 		C_Timer.After(3, function()
 			if not ns.active and C_LFGList.HasActiveEntryInfo() then
@@ -501,9 +511,10 @@ function Comm.UnlistOnBlizzard()
 	PREACharDB.blizzardListed = nil
 end
 
--- Must be called from a click.
-function Comm.SearchBlizzard()
-	if not (C_LFGList and C_LFGList.Search) then return end
+-- Must be called from a click. maxAge: do nothing when the last search is more recent.
+function Comm.SearchBlizzard(maxAge)
+	if not (C_LFGList and C_LFGList.Search) or clickUsed == GetTime() then return end
+	if GetTime() - lastSearch < (maxAge or 2) then return end
 	local ids = C_LFGList.GetAvailableActivities(PVP_CATEGORY)
 	if not ids or #ids == 0 then return end
 	-- The game only searches its own language unless every language is asked for.
@@ -513,6 +524,8 @@ function Comm.SearchBlizzard()
 		for _, language in ipairs(C_LFGList.GetAvailableLanguageSearchFilter()) do languages[language] = true end
 	end
 	searching = true
+	lastSearch = GetTime()
+	UseClick()
 	C_LFGList.Search(PVP_CATEGORY, 0, 0, languages, false, nil, ids)
 end
 
@@ -550,19 +563,36 @@ local function ReadResult(id)
 	}
 end
 
+local function StoreResult(id)
+	local ok, listing = pcall(ReadResult, id)
+	local old = resultNames[id]
+	if old then Comm.blizzard[old] = nil end
+	resultNames[id] = ok and listing and listing.name or false
+	if ok and listing then Comm.blizzard[listing.name] = listing end
+end
+
 function Comm.OnSearchResults()
-	if not searching then return end
+	wipe(resultNames)
+	if not searching then return end -- a search made in the game's own window
 	searching = false
 	wipe(Comm.blizzard)
-	local _, results = C_LFGList.GetSearchResults()
-	for _, id in ipairs(results or {}) do
-		local ok, listing = pcall(ReadResult, id)
-		if ok and listing then Comm.blizzard[listing.name] = listing end
-	end
+	local total, results = C_LFGList.GetSearchResults()
+	Comm.found = total or 0
+	for _, id in ipairs(results or {}) do StoreResult(id) end
 	ns.Refresh()
 end
 
-function Comm.OnSearchFailed() searching = false end
+-- Details can arrive after the results, and listings change or end.
+function Comm.OnResultUpdated(id)
+	if resultNames[id] == nil then return end
+	StoreResult(id)
+	RefreshSoon()
+end
+
+function Comm.OnSearchFailed()
+	searching = false
+	lastSearch = -1000
+end
 
 -- /prea status: to check that players can reach each other
 function Comm.PrintStatus()
@@ -576,7 +606,7 @@ function Comm.PrintStatus()
 	ns.Print(("version %s, channel %s"):format(ns.VERSION, Comm.ChannelID() and "connected" or "not connected"))
 	ns.Print(("PREA users online now: %d"):format(Comm.MemberCount()))
 	ns.Print("Listings from PREA: " .. Count(Comm.listings))
-	ns.Print("Listings from Blizzard's Group Finder: " .. Count(Comm.blizzard))
+	ns.Print(("Listings from Blizzard's Group Finder: %s (the game found %d)"):format(Count(Comm.blizzard), Comm.found))
 	ns.Print(("Messages waiting: %d, last result: %s"):format(#queue, tostring(Comm.lastResult)))
 end
 

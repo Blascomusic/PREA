@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.3 beta"
+ns.VERSION = "0.3.1 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -338,7 +338,7 @@ local events = CreateFrame("Frame")
 ns.events = events
 for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PVP_TYPES_ENABLED", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
 	"CHAT_MSG_ADDON", "CHAT_MSG_ADDON_LOGGED", "CHANNEL_ROSTER_UPDATE", "CHAT_MSG_CHANNEL_JOIN",
-	"CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST", "CHAT_MSG_SYSTEM", "CALENDAR_UPDATE_EVENT_LIST", "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_FAILED",
+	"CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST", "CHAT_MSG_SYSTEM", "CALENDAR_UPDATE_EVENT_LIST", "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_FAILED", "LFG_LIST_SEARCH_RESULT_UPDATED",
 	"LFG_LIST_ENTRY_CREATION_FAILED", "IGNORELIST_UPDATE", "PLAYER_ROLES_ASSIGNED" }) do
 	events:RegisterEvent(event)
 end
@@ -357,6 +357,8 @@ events:SetScript("OnEvent", function(_, event, ...)
 		ns.Refresh()
 	elseif event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" then
 		Comm.OnSearchResults()
+	elseif event == "LFG_LIST_SEARCH_RESULT_UPDATED" then
+		Comm.OnResultUpdated(...)
 	elseif event == "LFG_LIST_ENTRY_CREATION_FAILED" then
 		Comm.OnBlizzardFailed()
 	elseif event == "IGNORELIST_UPDATE" then

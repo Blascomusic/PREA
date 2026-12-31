@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1-beta
+
+- Creating a group no longer blocks the search in Blizzard's Group Finder: the game allows only one such action per click.
+- The results of Blizzard's Group Finder update by themselves when a listing changes.
+
 ## 0.3-beta
 
 - PREA users now reach each other whatever their layer. Forever does not deliver addon messages sent to a chat channel, so listings now go from player to player. Everyone needs 0.3 or later.

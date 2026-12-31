@@ -150,6 +150,7 @@ local function CreateHome()
 		body:SetText(text)
 		p[mode] = W.Button(p, title, (WIDTH - 24 - 200) / 2, y + 48, 200, 28, function()
 			form.mode = mode
+			Comm.SearchBlizzard(20) -- ready by the time the list opens
 			UI.ShowPage(page)
 		end)
 	end
@@ -214,6 +215,7 @@ local function CreateGroupForm()
 	for i, bg in ipairs(ns.BGS) do
 		p.bgs[bg.key] = W.Check(p, "", 40, 110 + (i - 1) * 26, 320, function()
 			form.group.bg = bg.key
+			Comm.SearchBlizzard(20)
 			form.group.size = math.min(form.group.size, bg.max)
 			UI.Update()
 		end, true)
@@ -235,6 +237,7 @@ local function CreateGroupForm()
 	W.Text(p, "GameFontDisableSmall", 172, 198):SetText("(optional - roles count the whole group, you included)")
 	local function ToggleWant(key)
 		form.group.want[key] = not form.group.want[key] or nil
+		Comm.SearchBlizzard(20)
 		UI.Update()
 	end
 	p.want = {}
@@ -243,6 +246,7 @@ local function CreateGroupForm()
 	for i, role in ipairs(ns.ROLES) do
 		p.need[role.key] = W.RoleCounter(roles, role, 10 + (i - 1) * 61, 24, function(delta)
 			form.group.need[role.key] = form.group.need[role.key] + delta
+			Comm.SearchBlizzard(20)
 			UI.Update()
 		end)
 	end
@@ -428,6 +432,7 @@ local function CreateList()
 	for i = 1, 4 do p.headers[i] = W.Text(p, "GameFontNormalSmall", 24, 82, 90) end
 	p.all = W.Check(p, "All battlegrounds", 380, 76, 116, function(on)
 		form.showAll = on
+		Comm.SearchBlizzard(20)
 		UI.Update()
 	end)
 	p.all.label:SetFontObject("GameFontHighlightSmall")
@@ -457,8 +462,8 @@ local function CreateList()
 		C_Timer.After(5, function() self:Enable() end)
 	end)
 
-	p.tabSolo = W.Tab(p, 24, 433, 140, function() listTab = "solo" UI.ShowPage("list") end)
-	p.tabGroup = W.Tab(p, 160, 433, 140, function() listTab = "group" UI.ShowPage("list") end)
+	p.tabSolo = W.Tab(p, 24, 433, 140, function() listTab = "solo" Comm.SearchBlizzard(20) UI.ShowPage("list") end)
+	p.tabGroup = W.Tab(p, 160, 433, 140, function() listTab = "group" Comm.SearchBlizzard(20) UI.ShowPage("list") end)
 end
 
 -- "1/2 tanks, 2/3 healers" with icons, red while someone is missing
@@ -510,7 +515,7 @@ local function UpdateList(p)
 	p.empty:SetShown(#list == 0)
 	p.empty:SetText(kind == "solo" and "No solo player in the queue right now." or "No group in the queue right now.")
 	p.online:SetShown(#list == 0)
-	p.online:SetText(("PREA users online now: %d"):format(Comm.MemberCount()))
+	p.online:SetText(("PREA users online now: %d - Found in Blizzard's Group Finder: %d"):format(Comm.MemberCount(), Comm.found))
 
 	p.leave:SetEnabled(ns.active ~= nil)
 	if ns.active and Comm.ChannelID() then
