@@ -40,6 +40,8 @@ PREA has no server, no website tracking and no analytics. It only uses the game'
 
 Please open an issue at <https://github.com/Blascomusic/PREA/issues>. Contributions are welcome under the same licence.
 
+You can also reach me on Discord: 274911475544489984 - blascomusic :)
+
 ## Licence and credits
 
 PREA is free software under the GNU General Public License, version 3. See `LICENSE.txt`. It comes with no warranty.
