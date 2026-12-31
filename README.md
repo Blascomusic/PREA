@@ -1,0 +1,46 @@
+# PREA
+
+<img src="https://raw.githubusercontent.com/Blascomusic/PREA/main/media/logo.png" alt="PREA logo" width="160">
+
+Your PvP premade companion for World of Warcraft: Forever.
+
+PREA connects PvP players and helps them build groups for Warsong Gulch, Arathi Basin and Darkspear Islands.
+
+## Features
+
+- Queue solo: your class and talent spec are detected, you pick one or two roles and your battlegrounds.
+- Create a group: choose the size, how many tanks, healers and DPS you need, and the classes you want.
+- See players and groups of your own level bracket, then send a message, invite or ask for an invitation.
+- The battleground of the week is highlighted.
+- Optional: list your group in Blizzard's Group Finder too.
+- Alerts when a matching player or group joins the queue. Sounds can be turned off.
+
+## Install
+
+Put the addon in a folder named `PREA` inside the `Interface/AddOns` folder of World of Warcraft: Forever. You should get `Interface/AddOns/PREA/PREA.toc`.
+
+Type `/prea` or click the minimap button.
+
+## What PREA sends and stores
+
+PREA has no server, no website tracking and no analytics. It only uses the game's own addon messages.
+
+- **While you are queued**, PREA sends this to other PREA users of your faction, through a hidden chat channel: your character name (added by the game), class, spec, level, roles or group needs, battlegrounds, and the comment and voice text you typed.
+- **When you open the window or refresh**, PREA sends a short request to those users, so they send you their listings. It shows your character name.
+- Typed text uses the game's logged addon messages. PREA does not send it when your account is muted, and does not show other players' text when your chat is disabled.
+- **Do not type personal information** such as a private address or a password in the comment or voice fields. Every PREA user of your faction can read them.
+- **On your computer**, PREA saves only your settings and the last form you filled in, in the game's SavedVariables folder. Delete `PREA.lua` there to erase them.
+- PREA never invites, sends messages or lists you without a click. It removes your listing by itself when your group is full, or when you join a group, enter a battleground or log out.
+- Players on your `/ignore` list are hidden.
+
+## Feedback
+
+Please open an issue at <https://github.com/Blascomusic/PREA/issues>. Contributions are welcome under the same licence.
+
+## Licence and credits
+
+Copyright (C) 2026 Blasco. PREA is free software under the GNU General Public License, version 3. See `LICENSE.txt`. It comes with no warranty.
+
+PREA contains no code from other addons and no game art files. It displays images and fonts that are already in your game client.
+
+PREA is a community project, not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc.

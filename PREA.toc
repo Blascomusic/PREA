@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: PREA
+## Notes: Your PvP premade companion. Find players or a group for premade battlegrounds (Warsong Gulch, Arathi Basin, Darkspear Islands).
+## Notes-frFR: Trouvez des joueurs ou un groupe pour vos premades de champs de bataille.
+## Author: Blasco
+## Category-enUS: PvP
+## X-Website: https://github.com/Blascomusic/PREA
+## X-License: GPL-3.0-only
+## Version: 0.2.3-beta
+## IconTexture: Interface\Icons\INV_BannerPVP_01
+## SavedVariables: PREADB
+## SavedVariablesPerCharacter: PREACharDB
+## AddonCompartmentFunc: PREA_OnCompartmentClick
+
+Data.lua
+Comm.lua
+Core.lua
+Widgets.lua
+UI.lua
