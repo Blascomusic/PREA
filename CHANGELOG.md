@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4-beta
+
+- Bigger cards in the lists, with centred buttons. They turn brown only under the mouse.
+
 ## 0.3.3-beta
 
 - Sharper and smaller icons, centred on their text.

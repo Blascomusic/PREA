@@ -7,7 +7,7 @@ local UI = {}
 ns.UI = UI
 
 local WIDTH, HEIGHT = 600, 512
-local ROWS, ROW_HEIGHT = 6, 48
+local ROWS, ROW_HEIGHT = 5, 58
 local ROW_WIDTH = 512
 local pages, form, detected = {}, nil, nil
 local listTab = "solo" -- which list is open
@@ -352,25 +352,26 @@ local function CreateRow(p, i)
 	local row = CreateFrame("Button", nil, p, "BackdropTemplate")
 	row:SetPoint("TOPLEFT", 24, -(101 + (i - 1) * ROW_HEIGHT))
 	row:SetSize(ROW_WIDTH, ROW_HEIGHT - 2)
-	-- Light card, in the brown of the game's own group finder
+	-- Neutral card, which turns to the brown of the game's own group finder under the mouse
 	row:SetBackdrop(W.BOX)
-	row:SetBackdropColor(0.33, 0.23, 0.14, 0.3)
-	row:SetBackdropBorderColor(0.6, 0.5, 0.4, 0.45)
-	local hover = row:CreateTexture(nil, "HIGHLIGHT")
-	hover:SetPoint("TOPLEFT", 3, -3)
-	hover:SetPoint("BOTTOMRIGHT", -3, 3)
-	hover:SetColorTexture(1, 0.85, 0.6, 0.07)
+	row:SetBackdropColor(0, 0, 0, 0.3)
+	row:SetBackdropBorderColor(0.6, 0.6, 0.6, 0.45)
+	row.hover = row:CreateTexture(nil, "BORDER")
+	row.hover:SetPoint("TOPLEFT", 3, -3)
+	row.hover:SetPoint("BOTTOMRIGHT", -3, 3)
+	row.hover:SetColorTexture(0.33, 0.23, 0.14, 0.4)
+	row.hover:Hide()
 	row.name = {
-		solo = W.Strip(row, "GameFontNormal", 9, 13, 222),
-		group = W.Strip(row, "GameFontNormal", 9, 13, 142),
+		solo = W.Strip(row, "GameFontNormal", 10, 15, 222),
+		group = W.Strip(row, "GameFontNormal", 10, 15, 142),
 	}
-	row.bgs = W.Strip(row, "GameFontHighlightSmall", 9, 26, 222)
-	row.comment = W.Text(row, "GameFontDisableSmall", 9, 31, ROW_WIDTH - 20)
+	row.bgs = W.Strip(row, "GameFontHighlightSmall", 10, 30, 222)
+	row.comment = W.Text(row, "GameFontDisableSmall", 10, 39, ROW_WIDTH - 20)
 	row.roles = {
-		solo = W.Strip(row, "GameFontHighlightSmall", 246, 13, 100),
-		group = W.Strip(row, "GameFontHighlightSmall", 156, 13, 152),
+		solo = W.Strip(row, "GameFontHighlightSmall", 246, 15, 100),
+		group = W.Strip(row, "GameFontHighlightSmall", 156, 15, 152),
 	}
-	row.classes = W.Strip(row, "GameFontHighlightSmall", 156, 27, 152)
+	row.classes = W.Strip(row, "GameFontHighlightSmall", 156, 30, 152)
 	row.message = W.Button(row, "Send message", 0, 0, 90, 20, function() ns.SendMessage(row.listing.name) end)
 	row.invite = W.Button(row, "Invite", 0, 0, 66, 20, function(self)
 		ns.Invite(row.listing.name)
@@ -380,7 +381,18 @@ local function CreateRow(p, i)
 	row.ask = W.Button(row, "Ask for invitation", 0, 0, 108, 20, function() Ask(row.listing) end)
 	row:RegisterForClicks("RightButtonUp")
 	row:SetScript("OnClick", function(self) OpenMenu(self, self.listing) end)
-	W.Tooltip(row, RowTooltip)
+	W.Tooltip(row, function(self, tip)
+		self.hover:Show()
+		return RowTooltip(self, tip)
+	end)
+	row:SetScript("OnLeave", function(self)
+		self.hover:Hide()
+		GameTooltip:Hide()
+	end)
+	for _, button in ipairs({ row.message, row.invite, row.ask }) do -- the buttons are part of the card
+		button:SetScript("OnEnter", function() row.hover:Show() end)
+		button:SetScript("OnLeave", function() row.hover:Hide() end)
+	end
 	row:EnableMouseWheel(true)
 	row:SetScript("OnMouseWheel", function(_, delta) p.scroll:SetValue(p.scroll:GetValue() - delta) end)
 	return row
@@ -388,7 +400,7 @@ end
 
 local function Place(button, right)
 	button:ClearAllPoints()
-	button:SetPoint("TOPLEFT", right - button:GetWidth(), -6)
+	button:SetPoint("TOPLEFT", right - button:GetWidth(), -(ROW_HEIGHT - 2 - button:GetHeight()) / 2)
 	button:Show()
 	return right - button:GetWidth() - 2
 end
