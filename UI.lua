@@ -277,10 +277,11 @@ local function RowTooltip(row, tip)
 	tip:AddLine(l.name, W.ClassColor(l.class))
 	local class = ns.CLASS[l.class]
 	local spec = l.specText or ns.SpecName(class, l.spec)
-	tip:AddLine(("Level %d %s%s"):format(l.level, spec and spec .. " " or "", class.name), 1, 1, 1)
+	tip:AddLine((l.level > 0 and ("Level %d "):format(l.level) or "") .. (spec and spec .. " " or "") .. class.name, 1, 1, 1)
 	for _, bg in ipairs(ns.BGS) do
 		if l.bgs:find(bg.key, 1, true) then tip:AddLine(BGLabel(bg), 1, 1, 1) end
 	end
+	if l.other then tip:AddLine(l.other, 1, 1, 1) end
 	if l.kind == "group" then
 		tip:AddLine(l.size and ("Players: %d of %d"):format(l.count, l.size) or ("Players: %d"):format(l.count), 1, 1, 1)
 		for _, role in ipairs(ns.ROLES) do
@@ -396,10 +397,10 @@ local function FillRow(row, l, mode)
 		local icons = l.roles:gsub(".", function(key) return W.RoleMarkup(key, 15) end)
 		row.col1:SetText(icons .. " " .. spec)
 		row.col2:SetText("")
-		row.col3:SetText(BGShort(l.bgs))
+		row.col3:SetText(l.other or BGShort(l.bgs))
 		right = Place(row.invite, right)
 	else
-		row.col1:SetText(BGShort(l.bgs))
+		row.col1:SetText(l.other or BGShort(l.bgs))
 		row.col2:SetText(l.size and l.count .. "/" .. l.size or tostring(l.count))
 		-- Missing roles with their number, then classes while there is room.
 		local icons, room, hidden = "", 76, 0
@@ -439,6 +440,7 @@ local function CreateList()
 	end)
 	for i = 1, ROWS do p.rows[i] = CreateRow(p, i) end
 	p.empty = W.Text(p, "GameFontDisable", 40, 220, WIDTH - 110, "CENTER")
+	p.online = W.Text(p, "GameFontDisableSmall", 40, 242, WIDTH - 110, "CENTER")
 
 	p.edit = W.Button(p, "Back", 24, 402, 90, 24, function()
 		UI.ShowPage(Mode() == "solo" and "soloForm" or "groupForm")
@@ -507,6 +509,8 @@ local function UpdateList(p)
 	end
 	p.empty:SetShown(#list == 0)
 	p.empty:SetText(kind == "solo" and "No solo player in the queue right now." or "No group in the queue right now.")
+	p.online:SetShown(#list == 0)
+	p.online:SetText(("PREA users online now: %d"):format(Comm.MemberCount()))
 
 	p.leave:SetEnabled(ns.active ~= nil)
 	if ns.active and Comm.ChannelID() then

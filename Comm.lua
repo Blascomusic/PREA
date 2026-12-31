@@ -1,24 +1,28 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Blasco
--- Shares listings between players through a hidden chat channel.
+-- Shares listings between players. WoW: Forever does not deliver addon messages sent to
+-- a chat channel, so a hidden channel only tells who uses PREA right now, and listings
+-- are sent to each of them by addon whisper. Both work across layers.
 local _, ns = ...
 
 local PREFIX = "PREABG"
-local VERSION = "3"
+local VERSION = "4"
 local MAX_BYTES = 250
-local HEARTBEAT = 75     -- a listing is sent again this often
-local EXPIRE = 200       -- and forgotten when not heard for this long
-local REPLY_GAP = 20     -- minimum time between two sends of the same listing on request
+local HEARTBEAT = 180    -- a listing is sent again this often
+local EXPIRE = 420       -- and forgotten when not heard for this long
+local ROSTER_EVERY = 120 -- the list of PREA users is read again this often
+local REPLY_GAP = 5      -- minimum time between two answers to the same player
 local QUERY_GAP = 5
 local MAX_LISTINGS = 400
+local MAX_MEMBERS = 500
 local LEAVE_DELAY = 120  -- leave the channel when unlisted and closed for this long
 
-local Comm = { listings = {} }
+local Comm = { listings = {}, members = {} } -- members: PREA users online, by name key
 ns.Comm = Comm
 
--- Marks our own messages, because the channel echoes them back to us.
+-- Marks our own messages, in case the game lists us among the others.
 local nonce = ("%04x"):format(math.random(0, 65535))
-local lastSent, replyPending, lastQuery = -1000, false, -1000
+local lastSent, lastQuery, lastRoster = -1000, -1000, -1000
 
 ----------------------------------------------------------------------
 -- Text helpers
@@ -120,6 +124,17 @@ function Comm.Decode(text)
 	end
 end
 
+-- Redraws at most five times a second, so a flood of messages can't slow the game down.
+local refreshPending = false
+local function RefreshSoon()
+	if refreshPending then return end
+	refreshPending = true
+	C_Timer.After(0.2, function()
+		refreshPending = false
+		ns.Refresh()
+	end)
+end
+
 ----------------------------------------------------------------------
 -- Channel
 ----------------------------------------------------------------------
@@ -134,6 +149,7 @@ end
 
 function Comm.Join(callback)
 	if Comm.ChannelID() then
+		Comm.ReadRoster()
 		if callback then callback() end
 		return
 	end
@@ -142,6 +158,7 @@ function Comm.Join(callback)
 	local function Check()
 		tries = tries + 1
 		if Comm.ChannelID() then
+			Comm.ReadRoster()
 			if callback then callback() end
 		elseif tries < 10 then
 			C_Timer.After(0.5, Check)
@@ -158,84 +175,213 @@ function Comm.LeaveSoon()
 	C_Timer.After(LEAVE_DELAY, function()
 		if token == leaveToken and not ns.active and not ns.IsShown() and Comm.ChannelID() then
 			LeaveChannelByName(Comm.ChannelName())
+			wipe(Comm.members)
+			wipe(Comm.listings)
 		end
 	end)
 end
 
-local function Send(message, retries)
+----------------------------------------------------------------------
+-- Sending: one queue, ten messages a second at most
+----------------------------------------------------------------------
+-- Kinds: L listing, C its typed text, X no longer listed, Q please send me your listing.
+local queue, queued, whispered, answered = {}, {}, {}, {}
+local pausedUntil = 0
+
+local function Push(name, kind, first)
+	local id = kind .. ns.NameKey(name)
+	if queued[id] then return end
+	queued[id] = true
+	table.insert(queue, first and 1 or #queue + 1, { id = id, name = name, kind = kind, tries = 0 })
+end
+
+local function PushAll(kind)
+	for _, name in pairs(Comm.members) do Push(name, kind) end
+end
+
+-- Written at the last moment, so a listing that changed or ended is never sent.
+local function Write(kind)
+	if kind == "L" then return ns.active and Comm.Encode(ns.active) end
+	if kind == "C" then return ns.active and HasText(ns.active) and Comm.EncodeText(ns.active) end
+	if kind == "X" and ns.active then return end
+	return kind .. "~" .. VERSION .. "~" .. nonce
+end
+
+local function Pump()
+	if #queue == 0 or GetTime() < pausedUntil then return end
 	if C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then return end
-	local id = Comm.ChannelID()
-	if not id then return end
-	local send = message:match("^C~") and C_ChatInfo.SendAddonMessageLogged or C_ChatInfo.SendAddonMessage
-	local result = send(PREFIX, message, "CHANNEL", id)
 	local R = Enum.SendAddonMessageResult
-	if (result == R.AddonMessageThrottle or result == R.ChannelThrottle) and (retries or 0) < 3 then
-		C_Timer.After(2 + math.random() * 2, function()
-			-- A listing may have changed or been removed while waiting.
-			if message:match("^[SG]~") then
-				if not ns.active then return end
-				message = Comm.Encode(ns.active)
-			elseif message:match("^C~") then
-				if not ns.active or not HasText(ns.active) then return end
-				message = Comm.EncodeText(ns.active)
-			elseif message:match("^X~") and ns.active then
+	for _ = 1, 2 do
+		local item = table.remove(queue, 1)
+		if not item then return end
+		queued[item.id] = nil
+		local message = Write(item.kind)
+		if message then
+			local key = ns.NameKey(item.name)
+			whispered[key] = GetTime()
+			local send = item.kind == "C" and C_ChatInfo.SendAddonMessageLogged or C_ChatInfo.SendAddonMessage
+			local result = send(PREFIX, message, "WHISPER", item.name)
+			Comm.lastResult = result
+			if result == R.AddonMessageThrottle or result == R.ChannelThrottle then
+				pausedUntil = GetTime() + 1
+				item.tries = item.tries + 1
+				if item.tries < 5 and not queued[item.id] then
+					queued[item.id] = true
+					table.insert(queue, 1, item)
+				end
 				return
+			elseif result == R.TargetOffline then
+				Comm.RemoveMember(item.name)
+			elseif item.kind == "L" then
+				answered[key] = GetTime()
+				Push(item.name, "C", true)
 			end
-			Send(message, (retries or 0) + 1)
-		end)
+		end
 	end
-	return result
 end
 
 function Comm.Broadcast()
 	if not ns.active then return end
 	lastSent = GetTime()
-	Send(Comm.Encode(ns.active))
-	if HasText(ns.active) then Send(Comm.EncodeText(ns.active)) end
+	PushAll("L")
 end
 
-function Comm.SendDelist()
-	Send("X~" .. VERSION .. "~" .. nonce)
-end
+function Comm.SendDelist() PushAll("X") end
 
--- Asks everyone listed to send their listing again. Returns false when asked too often.
+-- Asks everyone listed to send their listing. Returns false when asked too often.
 function Comm.Query()
 	if GetTime() - lastQuery < QUERY_GAP then return false end
 	lastQuery = GetTime()
-	Send("Q~" .. VERSION .. "~" .. nonce)
+	PushAll("Q")
 	return true
 end
 
-local function Reply()
-	if not ns.active or replyPending then return end
-	replyPending = true
-	-- Random delay so that all listed players do not answer in the same second.
-	local wait = math.max(0, REPLY_GAP - (GetTime() - lastSent))
-	C_Timer.After(wait + math.random() * 3, function()
-		replyPending = false
-		Comm.Broadcast()
+----------------------------------------------------------------------
+-- Who uses PREA right now: the members of the hidden channel
+----------------------------------------------------------------------
+local function IsSelf(key)
+	local name, second = UnitName("player")
+	return key == ns.NameKey(name) or key == ns.NameKey(name .. (second or ""))
+end
+
+function Comm.MemberCount()
+	local n = 0
+	for _ in pairs(Comm.members) do n = n + 1 end
+	return n
+end
+
+function Comm.AddMember(name)
+	if type(name) ~= "string" or name == "" then return end
+	local key = ns.NameKey(name)
+	if Comm.members[key] or IsSelf(key) or Comm.MemberCount() >= MAX_MEMBERS then return end
+	Comm.members[key] = name
+	if ns.active then Push(name, "L") end
+	if GetTime() - lastQuery < 30 then Push(name, "Q") end
+end
+
+function Comm.RemoveMember(name)
+	local key = ns.NameKey(name)
+	Comm.members[key] = nil
+	for other in pairs(Comm.listings) do
+		if ns.NameKey(other) == key then
+			Comm.listings[other] = nil
+			ns.Refresh()
+		end
+	end
+end
+
+local function DisplayIndex()
+	local id = Comm.ChannelID()
+	for i = 1, id and GetNumDisplayChannels() or 0 do
+		local _, header, _, number, count = GetChannelDisplayInfo(i)
+		if not header and number == id then return i, count end
+	end
+end
+
+-- The game answers with CHANNEL_ROSTER_UPDATE, or with a list of names as a second way.
+function Comm.ReadRoster()
+	if not Comm.ChannelID() then return end
+	local asked = GetTime()
+	lastRoster = asked
+	Comm.rosterRead = nil
+	-- Selecting a channel would disturb the game's own channel window.
+	local index = not (ChannelFrame and ChannelFrame:IsShown()) and DisplayIndex()
+	if index then SetSelectedDisplayChannel(index) end
+	C_Timer.After(2, function()
+		if Comm.rosterRead or lastRoster ~= asked or not Comm.ChannelID() then return end
+		local i, count = DisplayIndex()
+		if i then Comm.OnRoster(i, count) end
+		if not Comm.rosterRead then ListChannelByName(Comm.ChannelName()) end
 	end)
 end
 
--- Redraws at most five times a second, so a flood of messages can't slow the game down.
-local refreshPending = false
-local function RefreshSoon()
-	if refreshPending then return end
-	refreshPending = true
-	C_Timer.After(0.2, function()
-		refreshPending = false
-		ns.Refresh()
-	end)
+function Comm.OnRoster(index, count)
+	if index ~= DisplayIndex() then return end
+	local seen, complete = {}, (count or 0) > 0
+	for i = 1, count or 0 do
+		local name = C_ChatInfo.GetChannelRosterInfo(index, i)
+		if name then
+			seen[ns.NameKey(name)] = true
+			Comm.AddMember(name)
+		else
+			complete = false
+		end
+	end
+	if not complete then return end
+	Comm.rosterRead = true
+	if count < 100 then -- a very long list could be cut by the game
+		for key in pairs(Comm.members) do
+			if not seen[key] then Comm.members[key] = nil end
+		end
+	end
+	RefreshSoon()
 end
 
-function Comm.OnMessage(prefix, text, channel, sender, channelName)
-	if prefix ~= PREFIX or channel ~= "CHANNEL" then return end
+local function IsOurChannel(name)
+	return type(name) == "string" and name:lower() == Comm.ChannelName():lower()
+end
+
+function Comm.OnChannelEvent(event, text, player, _, channel, _, _, _, _, base)
+	if issecretvalue and (issecretvalue(text) or issecretvalue(player)) then return end
+	if not IsOurChannel(base) and not IsOurChannel((channel or ""):gsub("^%d+%. ", "")) then return end
+	if event == "CHAT_MSG_CHANNEL_JOIN" then
+		Comm.AddMember(player)
+	elseif event == "CHAT_MSG_CHANNEL_LEAVE" then
+		Comm.RemoveMember(player)
+	else -- "*Owner Name, @Moderator, Someone"
+		for name in text:gsub("|H.-|h%[?(.-)%]?|h", "%1"):gmatch("[^,]+") do
+			Comm.AddMember((name:gsub("^[%s%*@#]+", ""):gsub("%s+$", "")))
+		end
+		Comm.rosterRead = true
+	end
+end
+
+-- "No player named X": someone logged out before we heard of it. Hidden from the chat
+-- when it answers one of our own automatic messages.
+local function MissingPlayer(text)
+	if issecretvalue and issecretvalue(text) then return end
+	local before, after = (ERR_CHAT_PLAYER_NOT_FOUND_S or ""):match("^(.-)%%s(.*)$")
+	if not before or #text <= #before + #after then return end
+	if text:sub(1, #before) ~= before or text:sub(-#after) ~= after and after ~= "" then return end
+	local name = text:sub(#before + 1, #text - #after)
+	local time = whispered[ns.NameKey(name)]
+	return time and GetTime() - time < 10 and name or nil
+end
+
+function Comm.OnSystemMessage(text)
+	local name = MissingPlayer(text)
+	if name then Comm.RemoveMember(name) end
+end
+
+function Comm.OnMessage(prefix, text, channel, sender)
+	if prefix ~= PREFIX or channel ~= "WHISPER" then return end
 	if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
-	if (channelName or ""):lower() ~= Comm.ChannelName():lower() then return end
 	local kind, version, from = text:match("^(%u)~(%w+)~(%w+)")
 	if version ~= VERSION or from == nonce then return end
+	if not Comm.ChannelID() or ns.IsIgnored(sender) then return end
+	Comm.AddMember(sender)
 	if kind == "Q" then
-		Reply()
+		if ns.active and GetTime() - (answered[ns.NameKey(sender)] or -1000) >= REPLY_GAP then Push(sender, "L", true) end
 	elseif kind == "X" then
 		if Comm.listings[sender] then
 			Comm.listings[sender] = nil
@@ -277,6 +423,7 @@ function Comm.Tick()
 			changed = true
 		end
 	end
+	if Comm.ChannelID() and now - lastRoster >= ROSTER_EVERY then Comm.ReadRoster() end
 	if ns.active and now - lastSent >= HEARTBEAT then
 		if Comm.ChannelID() then Comm.Broadcast() else Comm.Join(Comm.Broadcast) end
 	end
@@ -357,13 +504,16 @@ end
 -- Must be called from a click.
 function Comm.SearchBlizzard()
 	if not (C_LFGList and C_LFGList.Search) then return end
-	local ids = {}
-	for _, id in ipairs(C_LFGList.GetAvailableActivities(PVP_CATEGORY) or {}) do
-		if ActivityBG(id) then ids[#ids + 1] = id end
+	local ids = C_LFGList.GetAvailableActivities(PVP_CATEGORY)
+	if not ids or #ids == 0 then return end
+	-- The game only searches its own language unless every language is asked for.
+	local languages
+	if C_LFGList.GetAvailableLanguageSearchFilter then
+		languages = {}
+		for _, language in ipairs(C_LFGList.GetAvailableLanguageSearchFilter()) do languages[language] = true end
 	end
-	if #ids == 0 then return end
 	searching = true
-	C_LFGList.Search(PVP_CATEGORY, 0, 0, nil, false, nil, ids)
+	C_LFGList.Search(PVP_CATEGORY, 0, 0, languages, false, nil, ids)
 end
 
 local function ReadResult(id)
@@ -374,16 +524,20 @@ local function ReadResult(id)
 	local leader
 	for i = 1, info.numMembers do
 		local member = C_LFGList.GetSearchResultPlayerInfo(id, i)
-		if member and (member.isLeader or info.numMembers == 1) then leader = member break end
+		if member and (member.isLeader or not leader) then leader = member end
 	end
 	local class = leader and ns.CLASS_BY_FILE[leader.classFilename]
 	if not class then return end
-	local bgs = ""
+	local bgs, other = "", nil
 	for _, activityID in ipairs(info.activityIDs) do
 		local key = ActivityBG(activityID)
 		if key and not bgs:find(key, 1, true) then bgs = bgs .. key end
+		if not key and not other then
+			local activity = C_LFGList.GetActivityInfoTable(activityID)
+			other = activity and (activity.shortName ~= "" and activity.shortName or activity.fullName)
+		end
 	end
-	if bgs == "" then return end
+	if bgs == "" and not other then return end
 	local lfg, roles = leader.lfgRoles, ""
 	if lfg then roles = (lfg.tank and "T" or "") .. (lfg.healer and "H" or "") .. (lfg.dps and "D" or "") end
 	return {
@@ -391,7 +545,7 @@ local function ReadResult(id)
 		kind = info.numMembers > 1 and "group" or "solo",
 		class = class.code, spec = 0, specText = leader.specName, level = leader.level or 0,
 		roles = roles ~= "" and roles or "D",
-		bgs = bgs, count = info.numMembers, want = "",
+		bgs = bgs, other = bgs == "" and other or nil, count = info.numMembers, want = "",
 		comment = info.comment, -- protected text: may be displayed, never inspected
 	}
 end
@@ -410,7 +564,25 @@ end
 
 function Comm.OnSearchFailed() searching = false end
 
+-- /prea status: to check that players can reach each other
+function Comm.PrintStatus()
+	local function Count(list)
+		local solo, group = 0, 0
+		for _, l in pairs(list) do
+			if l.kind == "solo" then solo = solo + 1 else group = group + 1 end
+		end
+		return ("%d solo, %d groups"):format(solo, group)
+	end
+	ns.Print(("version %s, channel %s"):format(ns.VERSION, Comm.ChannelID() and "connected" or "not connected"))
+	ns.Print(("PREA users online now: %d"):format(Comm.MemberCount()))
+	ns.Print("Listings from PREA: " .. Count(Comm.listings))
+	ns.Print("Listings from Blizzard's Group Finder: " .. Count(Comm.blizzard))
+	ns.Print(("Messages waiting: %d, last result: %s"):format(#queue, tostring(Comm.lastResult)))
+end
+
 function Comm.Init()
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
 	C_Timer.NewTicker(5, Comm.Tick)
+	C_Timer.NewTicker(0.2, Pump)
+	ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, text) return MissingPlayer(text) ~= nil end)
 end

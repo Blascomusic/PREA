@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.2.3 beta"
+ns.VERSION = "0.3 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -45,7 +45,8 @@ end
 -- Group composition: roles wanted in the full group, and roles already there
 ----------------------------------------------------------------------
 -- Names reach us with different separators between first name and surname.
-local function NameKey(name) return (name:gsub("[%s%-]", ""):lower()) end
+function ns.NameKey(name) return (name:gsub("[%s%-]", ""):lower()) end
+local NameKey = ns.NameKey
 
 local knownRoles = {} -- roles that players announced in the queue
 function ns.RememberRoles(name, roles) knownRoles[NameKey(name)] = roles end
@@ -250,19 +251,25 @@ end
 function ns.GetListings(kind, bgs, want)
 	local out, bracket = {}, ns.Bracket(ns.Level())
 	local function Add(listing)
-		if listing.kind ~= kind or ns.Bracket(listing.level) ~= bracket or ns.IsIgnored(listing.name) then return end
-		if bgs then
+		if listing.kind ~= kind or ns.IsIgnored(listing.name) then return end
+		if listing.level > 0 and ns.Bracket(listing.level) ~= bracket then return end -- 0 when the game doesn't tell
+		if bgs and listing.bgs ~= "" then
 			local common = false
 			for key in listing.bgs:gmatch(".") do common = common or bgs:find(key, 1, true) ~= nil end
 			if not common then return end
 		end
 		out[#out + 1] = listing
 	end
-	for _, listing in pairs(Comm.listings) do Add(listing) end
+	local known = {}
+	for name, listing in pairs(Comm.listings) do
+		known[NameKey(name)] = true
+		Add(listing)
+	end
 	for name, listing in pairs(Comm.blizzard) do
-		if not Comm.listings[name] then Add(listing) end
+		if not known[NameKey(name)] then Add(listing) end
 	end
 	table.sort(out, function(a, b)
+		if (a.bgs == "") ~= (b.bgs == "") then return b.bgs == "" end -- other PvP activities last
 		if want then
 			local ma, mb = ns.Score(a, want), ns.Score(b, want)
 			if ma ~= mb then return ma > mb end
@@ -279,9 +286,9 @@ function ns.SendMessage(name)
 	ChatFrameUtil.SendTell(name)
 end
 
-function ns.InvitationText(bgKey)
+function ns.InvitationText(bgKey, other)
 	local class, spec = ns.GetPlayerSpec()
-	return ("Hello, %s available for %s"):format(ns.SpecClassText(class, spec), ns.BG[bgKey].name)
+	return ("Hello, %s available for %s"):format(ns.SpecClassText(class, spec), ns.BG[bgKey] and ns.BG[bgKey].name or other)
 end
 
 -- Uses the battleground both sides picked.
@@ -290,7 +297,7 @@ function ns.AskInvitation(listing)
 	for k in listing.bgs:gmatch(".") do
 		if ns.active and ns.active.bgs:find(k, 1, true) then key = k break end
 	end
-	C_ChatInfo.SendChatMessage(ns.InvitationText(key), "WHISPER", nil, listing.name)
+	C_ChatInfo.SendChatMessage(ns.InvitationText(key, listing.other), "WHISPER", nil, listing.name)
 end
 
 local waitingForRaid = {}
@@ -329,15 +336,21 @@ end
 ----------------------------------------------------------------------
 local events = CreateFrame("Frame")
 ns.events = events
-for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "PLAYER_LEVEL_UP", "PVP_TYPES_ENABLED", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
-	"CHAT_MSG_ADDON", "CHAT_MSG_ADDON_LOGGED", "CALENDAR_UPDATE_EVENT_LIST", "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_FAILED",
+for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PVP_TYPES_ENABLED", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
+	"CHAT_MSG_ADDON", "CHAT_MSG_ADDON_LOGGED", "CHANNEL_ROSTER_UPDATE", "CHAT_MSG_CHANNEL_JOIN",
+	"CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST", "CHAT_MSG_SYSTEM", "CALENDAR_UPDATE_EVENT_LIST", "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_FAILED",
 	"LFG_LIST_ENTRY_CREATION_FAILED", "IGNORELIST_UPDATE", "PLAYER_ROLES_ASSIGNED" }) do
 	events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event, ...)
 	if event == "CHAT_MSG_ADDON" or event == "CHAT_MSG_ADDON_LOGGED" then
-		local prefix, text, channel, sender, _, _, _, channelName = ...
-		Comm.OnMessage(prefix, text, channel, sender, channelName)
+		Comm.OnMessage(...)
+	elseif event == "CHANNEL_ROSTER_UPDATE" then
+		Comm.OnRoster(...)
+	elseif event == "CHAT_MSG_CHANNEL_JOIN" or event == "CHAT_MSG_CHANNEL_LEAVE" or event == "CHAT_MSG_CHANNEL_LIST" then
+		Comm.OnChannelEvent(event, ...)
+	elseif event == "CHAT_MSG_SYSTEM" then
+		Comm.OnSystemMessage(...)
 	elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" then
 		SendWaitingInvites()
 		ns.CheckListing()
@@ -368,8 +381,6 @@ events:SetScript("OnEvent", function(_, event, ...)
 			Comm.Broadcast()
 		end
 		ns.Refresh()
-	elseif event == "PLAYER_LOGOUT" then
-		if ns.active then Comm.SendDelist() end
 	elseif event == "ADDON_LOADED" and ... == ADDON then
 		PREADB = PREADB or {}
 		PREACharDB = PREACharDB or {}
@@ -383,5 +394,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 end)
 
 SLASH_PREA1 = "/prea"
-SlashCmdList.PREA = function() ns.UI.Toggle() end
+SlashCmdList.PREA = function(text)
+	if (text or ""):lower():match("^%s*status%s*$") then Comm.PrintStatus() else ns.UI.Toggle() end
+end
 function PREA_OnCompartmentClick() ns.UI.Toggle() end
