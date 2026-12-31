@@ -4,7 +4,8 @@
 
 Your PvP premade companion for World of Warcraft: Forever.
 
-PREA connects PvP players and helps them build groups for Warsong Gulch, Arathi Basin and Darkspear Islands.
+PREA connects PvP players and helps them build groups for Battlegrounds
+
 Please note that this is coded with AI (Claude) I really wanted something to connect people and help them make PvP somewhat easier. 
 
 PREA comes from the french sentence "Petit raid entre amis" that means Small raid between friends. 
