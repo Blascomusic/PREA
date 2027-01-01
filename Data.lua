@@ -220,8 +220,8 @@ function ns.SpecName(class, index)
 end
 
 -- "Frost Mage", in the order of each language
-function ns.SpecClassText(class, index)
-	local spec = ns.SpecName(class, index)
+function ns.SpecClassText(class, index, specText)
+	local spec = specText or ns.SpecName(class, index)
 	return spec and (L["{spec} {class}"]:gsub("{(%l+)}", { spec = spec, class = class.name })) or class.name
 end
 

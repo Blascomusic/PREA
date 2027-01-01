@@ -423,7 +423,7 @@ function Timers.Init()
 	for i, row in ipairs(frame.bosses) do
 		local boss = BOSSES[i]
 		row:SetPoint("TOPLEFT", 5, -(TOP + (i - 1) * ROW_HEIGHT))
-		Fill(row, boss.side == "A" and 43 or 44, boss.name, COLORS[boss.side], "", 1)
+		Fill(row, boss.side == "A" and 43 or 44, L[boss.name], COLORS[boss.side], "", 1)
 		row:Hide()
 	end
 	-- Without a background, only the texts and the icons are left.

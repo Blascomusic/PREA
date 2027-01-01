@@ -355,8 +355,7 @@ local function RowTooltip(row, tip)
 	tip:AddLine(l.name, W.ClassColor(l.class))
 	if l.own then tip:AddLine(L["Your Listing"], 0.25, 0.75, 0.25) end
 	local class = ns.CLASS[l.class]
-	local spec = l.specText or ns.SpecName(class, l.spec)
-	tip:AddLine((l.level > 0 and L["Level %d"]:format(l.level) .. " " or "") .. (spec and spec .. " " or "") .. class.name, 1, 1, 1)
+	tip:AddLine((l.level > 0 and L["Level %d"]:format(l.level) .. " " or "") .. ns.SpecClassText(class, l.spec, l.specText), 1, 1, 1)
 	for _, bg in ipairs(ns.BGS) do
 		if l.bgs:find(bg.key, 1, true) then tip:AddLine(BGLabel(bg), 1, 1, 1) end
 	end
