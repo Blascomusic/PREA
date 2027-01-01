@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9-beta
+
+- Battleground timers: who holds each base, captures in progress, the flag, and who wins when. For Arathi Basin and Darkspear Islands. In Alterac Valley, graveyards and towers under attack. `/preatimer`, the minimap menu or Settings show or hide them.
+- Size and opacity for the timers and the enemy window. At 0% opacity the window itself disappears.
+- Settings: the battleground tools have their own tab.
+
 ## 0.8.1-beta
 
 - Right-click the minimap button: open or close PREA, show or hide the enemies, Settings, About.

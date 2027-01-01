@@ -460,8 +460,60 @@ function W.ScrollBar(parent, x, y, h, onChange)
 	return s
 end
 
--- Vanilla slider from 1 to 100%, with its value on the right
-function W.Slider(parent, x, y, w, onChange)
+-- A small window of the battleground tools. The player can move it, and choose its size and its
+-- opacity. "key" is the start of its settings: enemySize, enemyOpacity, enemyPlace.
+function W.Floating(name, key, place, title, width, onClose)
+	local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
+	f:SetFrameStrata("MEDIUM")
+	f:SetClampedToScreen(true)
+	f:SetMovable(true)
+	f:EnableMouse(true)
+	f:SetBackdrop(W.BOX)
+	f:Hide()
+	f.title = W.Text(f, "GameFontNormalSmall", 8, 7, width - 32)
+	f.title:SetText(title)
+	local close = W.CloseButton(f, 20, onClose)
+	close:SetPoint("TOPRIGHT", -2, -2)
+
+	-- Size 1 is the normal window, 100 is twice as big. The top left corner stays where it is.
+	function f:Resize()
+		local scale = 1 + (PREADB[key .. "Size"] - 1) / 99
+		local at = PREADB[key .. "Place"] or place
+		self:SetScale(scale)
+		self:ClearAllPoints()
+		self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", at[1] / scale, at[2] / scale)
+		self.size = PREADB[key .. "Size"]
+	end
+	-- At 0 there is no window any more, only what it shows. The close button comes back under the mouse.
+	function f:Fade()
+		local opacity = PREADB[key .. "Opacity"] / 100
+		self.strength = math.min(1, opacity / 0.75)
+		self:SetBackdropColor(0, 0, 0, opacity)
+		self:SetBackdropBorderColor(0.6, 0.6, 0.6, self.strength)
+		close:SetAlpha(self.strength)
+		if self.OnFade then self:OnFade(self.strength) end
+	end
+	for _, part in ipairs({ f, close }) do
+		part:SetScript("OnEnter", function() close:SetAlpha(1) end)
+		part:SetScript("OnLeave", function() close:SetAlpha(f.strength) end)
+	end
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", function(self)
+		if not (self:IsProtected() and InCombatLockdown()) then self:StartMoving() end
+	end)
+	f:SetScript("OnDragStop", function(self)
+		if self:IsProtected() and InCombatLockdown() then return end
+		self:StopMovingOrSizing()
+		local scale = self:GetScale()
+		PREADB[key .. "Place"] = { self:GetLeft() * scale, self:GetTop() * scale - UIParent:GetHeight() }
+	end)
+	f:Resize()
+	f:Fade()
+	return f
+end
+
+-- Vanilla slider from "low" to 100%, with its value on the right
+function W.Slider(parent, x, y, w, low, onChange)
 	local s = CreateFrame("Slider", nil, parent, "BackdropTemplate")
 	s:SetPoint("TOPLEFT", x, -y)
 	s:SetSize(w, 17)
@@ -472,7 +524,7 @@ function W.Slider(parent, x, y, w, onChange)
 	})
 	s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
 	s:GetThumbTexture():SetSize(32, 32)
-	s:SetMinMaxValues(1, 100)
+	s:SetMinMaxValues(low, 100)
 	s:SetValueStep(1)
 	s:SetObeyStepOnDrag(true)
 	s.text = W.Text(s, "GameFontHighlightSmall", w + 6, 3)

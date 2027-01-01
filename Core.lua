@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.8.1 beta"
+ns.VERSION = "0.9 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -443,12 +443,13 @@ events:SetScript("OnEvent", function(_, event, ...)
 		PREADB = PREADB or {}
 		PREACharDB = PREACharDB or {}
 		PREACharDB.recent = PREACharDB.recent or {}
-		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, priorityText = "Focus {name}" }) do
+		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, enemyOpacity = 75, timers = true, timerSize = 1, timerOpacity = 75, priorityText = "Focus {name}" }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end
 		Comm.Init()
 		ns.weekly = ns.GetWeeklyBG()
 		ns.Enemies.Init()
+		ns.Timers.Init()
 		ns.UI.Init()
 	end
 end)
@@ -461,4 +462,6 @@ SLASH_PREAFRIENDS1 = "/preafriends"
 SlashCmdList.PREAFRIENDS = function() ns.UI.ToggleRecent() end
 SLASH_PREAEN1 = "/preaen"
 SlashCmdList.PREAEN = function() ns.Enemies.Toggle() end
+SLASH_PREATIMER1, SLASH_PREATIMER2 = "/preatimer", "/preatimers"
+SlashCmdList.PREATIMER = function() ns.Timers.Toggle() end
 function PREA_OnCompartmentClick() ns.UI.Toggle() end

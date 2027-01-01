@@ -23,13 +23,18 @@ local pending = false -- something must wait for the end of the fight
 local function Secret(value) return issecretvalue and issecretvalue(value) or false end
 local function Readable(value) return not Secret(value) and value ~= nil end
 
-local function NameOf(unit)
+function Enemies.FullName(unit)
 	local name, surname = UnitName(unit)
 	if not Readable(name) then return end
 	if Readable(surname) and surname ~= "" then
 		name = name .. (Constants and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " ") .. surname
 	end
-	return ns.NameKey(name)
+	return name
+end
+
+local function NameOf(unit)
+	local name = Enemies.FullName(unit)
+	return name and ns.NameKey(name)
 end
 
 local function MyFaction()
@@ -57,7 +62,7 @@ local function Paint()
 		local r, g, b = W.ClassColor(row.enemy.class)
 		local light = age < SEEN and 0.85 or 0.4
 		row.bar:SetStatusBarColor(r * light, g * light, b * light)
-		row.back:SetColorTexture(r * 0.15, g * 0.15, b * 0.15, 1)
+		row.back:SetColorTexture(r * 0.15, g * 0.15, b * 0.15, frame.strength)
 		row.target:SetShown(target == key)
 		row:SetAlpha((preview or current[key]) and 1 or 0.35) -- left during the fight
 		local carrier = carriers[key] or false
@@ -100,16 +105,6 @@ local function Wanted()
 	return PREADB.enemyList and PREADB["enemy" .. size]
 end
 
--- Size 1 is the normal window, 100 is twice as big. The top left corner stays where it is.
-local function Resize()
-	local scale = 1 + (PREADB.enemySize - 1) / 99
-	local place = PREADB.enemyPlace or { 20, -220 }
-	frame:SetScale(scale)
-	frame:ClearAllPoints()
-	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", place[1] / scale, place[2] / scale)
-	frame.size = PREADB.enemySize
-end
-
 local function Apply()
 	if InCombatLockdown() then
 		pending = true
@@ -117,7 +112,7 @@ local function Apply()
 		return
 	end
 	pending = false
-	if frame.size ~= PREADB.enemySize then Resize() end
+	if frame.size ~= PREADB.enemySize then frame:Resize() end
 	local count = math.min(#roster, MAX_ROWS)
 	wipe(rowOf)
 	menu:Hide()
@@ -275,7 +270,7 @@ function Enemies.Toggle()
 	Apply()
 end
 
-Enemies.Apply = Apply
+Enemies.Apply, Enemies.Resize = Apply, Apply -- in a fight, the new size waits for its end
 
 -- A setting changed
 function Enemies.OnSetting()
@@ -346,32 +341,11 @@ local function CreateMenu()
 end
 
 function Enemies.Init()
-	frame = CreateFrame("Frame", "PREAEnemies", UIParent, "BackdropTemplate")
+	frame = W.Floating("PREAEnemies", "enemy", { 20, -220 }, "Enemies", WIDTH + 8, Enemies.Toggle)
 	Enemies.frame = frame
-	frame:SetFrameStrata("MEDIUM")
-	frame:SetClampedToScreen(true)
-	frame:SetMovable(true)
-	frame:EnableMouse(true)
-	frame:SetBackdrop(W.BOX)
-	frame:SetBackdropColor(0, 0, 0, 0.75)
-	frame:SetBackdropBorderColor(0.6, 0.6, 0.6)
-	Resize()
-	frame:Hide()
-	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", function(self)
-		if not InCombatLockdown() then self:StartMoving() end
-	end)
-	frame:SetScript("OnDragStop", function(self)
-		if InCombatLockdown() then return end
-		self:StopMovingOrSizing()
-		local scale = self:GetScale()
-		PREADB.enemyPlace = { self:GetLeft() * scale, self:GetTop() * scale - UIParent:GetHeight() }
-	end)
-	frame.title = W.Text(frame, "GameFontNormalSmall", 8, 7, WIDTH - 24)
 	frame.empty = W.Text(frame, "GameFontDisableSmall", 8, TOP + 2, WIDTH - 8)
 	frame.empty:SetText("Waiting for scores...")
-	local close = W.CloseButton(frame, 20, Enemies.Toggle)
-	close:SetPoint("TOPRIGHT", -2, -2)
+	frame.OnFade = Paint -- the dark part of the bars fades with the window
 
 	CreateMenu()
 	frame.rows = {}

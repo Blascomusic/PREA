@@ -7,7 +7,7 @@ local _, ns = ...
 ns.BGS = {
 	{ key = "W", name = "Warsong Gulch",     short = "WSG", max = 10, minLevel = 10, maps = { [489] = true, [2106] = true }, match = { "warsong", "chanteguerre", "kriegshymnen" } },
 	{ key = "A", name = "Arathi Basin",      short = "AB",  max = 15, minLevel = 20, maps = { [529] = true, [2107] = true }, match = { "arathi" } },
-	{ key = "D", name = "Darkspear Islands", short = "DI",  max = 15, minLevel = 30, maps = {}, match = { "darkspear", "sombrelance", "dunkelspeer", "lanza negra" } },
+	{ key = "D", name = "Darkspear Islands", short = "DI",  max = 15, minLevel = 30, maps = { [2997] = true }, match = { "darkspear", "sombrelance", "dunkelspeer", "lanza negra" } },
 	{ key = "V", name = "Alterac Valley",    short = "AV",  max = 5,  minLevel = 51, maps = { [30] = true }, match = { "alterac", "альтерак", "Альтерак" } },
 }
 ns.BG = {}

@@ -874,6 +874,7 @@ local ABOUT = {
 	{ "GameFontHighlight", "|cffffd100/prea|r - Open or close the addon." },
 	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 3 },
 	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 3 },
+	{ "GameFontHighlight", "|cffffd100/preatimer|r - Show or hide the battleground timers.", 3 },
 	{ "GameFontHighlight", "|cffffd100/prea status|r - Show how many PREA users you can reach.", 3 },
 	{ "GameFontDisableSmall", "Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment.", 8 },
 }
@@ -886,13 +887,13 @@ local function CreateSettings()
 	p.about:SetAllPoints(p)
 	local above
 	for _, line in ipairs(ABOUT) do
-		local text = W.Text(p.about, line[1], 44, 92, WIDTH - 118)
+		local text = W.Text(p.about, line[1], 44, 86, WIDTH - 118)
 		text:SetWordWrap(true)
 		text:SetSpacing(3)
 		text:SetText(line[2])
 		if above then
 			text:ClearAllPoints()
-			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 10))
+			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 7))
 		end
 		above = text
 	end
@@ -947,25 +948,36 @@ local function CreateSettings()
 		tip:AddLine("Whispered to the group leader when you click Ask for invitation. {spec} becomes your specialization and class, {bg} the battleground.", 1, 1, 1, true)
 	end)
 
-	W.Text(p.options, "GameFontNormalLarge", 44, 281):SetText("Enemy health bars")
-	local function EnemyOption(key, label, x, y, width)
-		p.toggles[key] = W.Check(p.options, label, x, y, width, function(on)
+	p.tools = CreateFrame("Frame", nil, p)
+	p.tools:SetAllPoints(p)
+	UI.sliders = {}
+	local function Option(key, label, x, y, width, tool)
+		p.toggles[key] = W.Check(p.tools, label, x, y, width, function(on)
 			PREADB[key] = on
-			ns.Enemies.OnSetting()
+			tool.OnSetting()
 			UI.Update()
 		end)
 	end
-	EnemyOption("enemyList", "Show in Battleground", 44, 298, 220)
-	EnemyOption("enemy10", "10 players", 64, 320, 90)
-	EnemyOption("enemy15", "15 players", 190, 320, 90)
-	W.Text(p.options, "GameFontHighlight", 300, 324):SetText("Size")
-	p.enemySize = W.Slider(p.options, 336, 322, 160, function(value)
-		PREADB.enemySize = value
-		ns.Enemies.Apply()
-	end)
-	W.Button(p.options, "Preview", 380, 300, 90, 20, ns.Enemies.Toggle)
-	W.Text(p.options, "GameFontHighlight", 70, 351):SetText("Target priority message")
-	p.priority = W.Edit(p.options, "Focus {name}", 236, 345, WIDTH - 54 - 236, 60, function(text)
+	local function Sliders(key, y, tool)
+		W.Text(p.tools, "GameFontHighlight", 48, y + 2):SetText("Size")
+		UI.sliders[key .. "Size"] = W.Slider(p.tools, 84, y, 150, 1, function(value)
+			PREADB[key .. "Size"] = value
+			tool.Resize()
+		end)
+		W.Text(p.tools, "GameFontHighlight", 290, y + 2):SetText("Opacity")
+		UI.sliders[key .. "Opacity"] = W.Slider(p.tools, 350, y, 150, 0, function(value)
+			PREADB[key .. "Opacity"] = value
+			tool.frame:Fade()
+		end)
+	end
+	W.Text(p.tools, "GameFontNormalLarge", 44, 88):SetText("Enemy health bars")
+	Option("enemyList", "Show in Battleground", 44, 108, 220, ns.Enemies)
+	Option("enemy10", "10 players", 64, 131, 90, ns.Enemies)
+	Option("enemy15", "15 players", 190, 131, 90, ns.Enemies)
+	W.Button(p.tools, "Preview", 456, 108, 90, 20, ns.Enemies.Toggle)
+	Sliders("enemy", 160, ns.Enemies)
+	W.Text(p.tools, "GameFontHighlight", 48, 192):SetText("Target priority message")
+	p.priority = W.Edit(p.tools, "Focus {name}", 236, 186, WIDTH - 54 - 236, 60, function(text)
 		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
 		ns.Enemies.Apply()
 	end)
@@ -973,7 +985,14 @@ local function CreateSettings()
 		tip:AddLine("Target priority message")
 		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
 	end)
-	W.Text(p.options, "GameFontDisableSmall", 48, 380, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
+	W.Text(p.tools, "GameFontNormalLarge", 44, 232):SetText("Timers")
+	Option("timers", "Show in Battleground", 44, 252, 220, ns.Timers)
+	W.Button(p.tools, "Preview", 456, 252, 90, 20, ns.Timers.Toggle)
+	Sliders("timer", 283, ns.Timers)
+	local help = W.Text(p.tools, "GameFontDisableSmall", 48, 314, WIDTH - 120)
+	help:SetWordWrap(true)
+	help:SetText("Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.")
+	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
 		W.Text(p.about, "GameFontNormalLarge", 44, 352):SetText("Source code and feedback")
@@ -1001,7 +1020,7 @@ local function CreateSettings()
 		tab.text:SetText(name)
 		return tab
 	end
-	p.tabAbout, p.tabOptions = Tab(24, "about", "About"), Tab(130, "settings", "Settings")
+	p.tabAbout, p.tabOptions, p.tabTools = Tab(24, "about", "About"), Tab(130, "settings", "Settings"), Tab(236, "tools", "Battleground")
 end
 
 ----------------------------------------------------------------------
@@ -1022,9 +1041,11 @@ function UI.Update()
 	elseif UI.page == "settings" then
 		page.about:SetShown(settingsTab == "about")
 		page.options:SetShown(settingsTab == "settings")
+		page.tools:SetShown(settingsTab == "tools")
 		page.switch:SetText(settingsTab == "about" and "Settings" or "About")
 		page.tabAbout:SetActive(settingsTab == "about")
 		page.tabOptions:SetActive(settingsTab == "settings")
+		page.tabTools:SetActive(settingsTab == "tools")
 		for key, check in pairs(page.toggles) do check:SetChecked(PREADB[key]) end
 		page.toggles.enemy10:SetLocked(not PREADB.enemyList)
 		page.toggles.enemy15:SetLocked(not PREADB.enemyList)
@@ -1139,6 +1160,7 @@ local function CreateMinimapButton()
 			root:CreateTitle("PREA")
 			root:CreateButton(UI.frame:IsShown() and "Close PREA" or "Open PREA", UI.Toggle)
 			root:CreateButton(ns.Enemies.frame:IsShown() and "Hide enemies" or "Show enemies", ns.Enemies.Toggle)
+			root:CreateButton(ns.Timers.frame:IsShown() and "Hide timers" or "Show timers", ns.Timers.Toggle)
 			root:CreateButton("Settings", function() ShowSettings("settings") end)
 			root:CreateButton("About", function() ShowSettings("about") end)
 		end)
@@ -1197,7 +1219,7 @@ function UI.Init()
 	pages.settings.priority:SetText(PREADB.priorityText)
 	pages.settings.tone:Update()
 	pages.settings.ask:SetText(PREADB.askText)
-	pages.settings.enemySize:SetValue(PREADB.enemySize)
+	for key, slider in pairs(UI.sliders) do slider:SetValue(PREADB[key]) end
 	pages.groupForm.voiceText:SetText(form.group.voiceText)
 	CreateMinimapButton()
 	UI.UpdateFaction()
