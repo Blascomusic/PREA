@@ -156,19 +156,15 @@ end
 local function CreateHome()
 	local p = Page("home")
 	W.Texture(p, "ARTWORK", "Interface\\AddOns\\PREA\\Logo", (WIDTH - 24 - 144) / 2, 82, 144, 144):SetAlpha(0.9)
-	local function Choice(y, title, text, mode, page)
-		local head = W.Text(p, "GameFontNormalLarge", 43, y, WIDTH - 110, "CENTER")
-		head:SetText(title)
-		local body = W.Text(p, "GameFontHighlight", 43, y + 24, WIDTH - 110, "CENTER")
-		body:SetText(text)
-		p[mode] = W.Button(p, title, (WIDTH - 24 - 200) / 2, y + 48, 200, 28, function()
+	local function Choice(y, title, mode, page)
+		p[mode] = W.Button(p, title, (WIDTH - 24 - 200) / 2, y, 200, 28, function()
 			form.mode = mode
 			Comm.SearchBlizzard(20) -- ready by the time the list opens
 			UI.ShowPage(page)
 		end)
 	end
-	Choice(238, "Queue solo", "List yourself and wait for a premade group to invite you.", "solo", "soloForm")
-	Choice(334, "Create a group", "List your group and pick the players you need.", "group", "groupForm")
+	Choice(244, "Queue solo", "solo", "soloForm")
+	Choice(282, "Create a group", "group", "groupForm")
 end
 
 -- The languages of this region, English and the others, each once

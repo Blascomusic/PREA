@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.9-beta
+
+- Simpler first page: the logo and two buttons.
+
 ## 0.7.8-beta
 
 - The PREA logo on the first page. Recent players stay behind the icon at the top right.
