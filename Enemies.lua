@@ -6,7 +6,7 @@ local W = ns.W
 local Enemies = {}
 ns.Enemies = Enemies
 
-local WIDTH, ROW_HEIGHT, TOP = 214, 19, 30
+local WIDTH, ROW_HEIGHT, TOP = 140, 16, 22
 local MAX_ROWS, PER_COLUMN = 40, 20 -- 40 players in Alterac Valley
 local frame
 local inside, preview, closed = false, false, false
@@ -49,7 +49,8 @@ local function Paint()
 			local r, g, b = W.ClassColor(enemy.class)
 			-- A bracket with a single level needs no look at the player.
 			local level = levels[key] or ns.Level() >= 60 and ns.enemyMap ~= "V" and 60
-			row.text:Set({ { icon = enemy.class, gap = 5 }, { enemy.name, r, g, b, gap = 5, keep = 20 }, { level and tostring(level) or "?", 0.6, 0.6, 0.6 } }, 15)
+			row.text:Set({ { enemy.name, r, g, b, gap = 4, keep = 17 }, { level and tostring(level) or "?", 0.6, 0.6, 0.6 } })
+			row.class:Set(carriers[key] and {} or { { icon = enemy.class } }, 13) -- the flag takes its place
 			row.flag:SetShown(carriers[key] or false)
 			row.target:SetShown(target == key)
 			row:SetAlpha((preview or current[key]) and 1 or 0.35) -- faded: left during the fight
@@ -73,8 +74,8 @@ local function Apply()
 		row:SetShown(enemy ~= nil)
 	end
 	local columns = math.max(1, math.ceil(count / PER_COLUMN))
-	frame:SetSize(columns * WIDTH + 12, TOP + math.max(1, math.min(count, PER_COLUMN)) * ROW_HEIGHT + 8)
-	frame.title:SetText(preview and "Enemies (preview)" or ("Enemies (%d)"):format(count))
+	frame:SetSize(columns * WIDTH + 8, TOP + math.max(1, math.min(count, PER_COLUMN)) * ROW_HEIGHT + 5)
+	frame.title:SetText(("Enemies (%d)"):format(count))
 	frame.empty:SetShown(count == 0)
 	frame:SetShown(show and true or false)
 	Paint()
@@ -216,17 +217,17 @@ function Enemies.Init()
 		self:StopMovingOrSizing()
 		PREADB.enemyPlace = { self:GetLeft(), self:GetTop() - UIParent:GetHeight() }
 	end)
-	frame.title = W.Text(frame, "GameFontNormal", 10, 9, WIDTH - 40)
-	frame.empty = W.Text(frame, "GameFontDisableSmall", 10, TOP + 2, WIDTH - 10)
-	frame.empty:SetText("Waiting for the scoreboard...")
-	local close = W.CloseButton(frame, 24, Enemies.Toggle)
-	close:SetPoint("TOPRIGHT", -3, -3)
+	frame.title = W.Text(frame, "GameFontNormalSmall", 8, 7, WIDTH - 24)
+	frame.empty = W.Text(frame, "GameFontDisableSmall", 8, TOP + 2, WIDTH - 8)
+	frame.empty:SetText("Waiting for scores...")
+	local close = W.CloseButton(frame, 20, Enemies.Toggle)
+	close:SetPoint("TOPRIGHT", -2, -2)
 
 	frame.rows = {}
 	for i = 1, MAX_ROWS do
 		local row = CreateFrame("Button", "PREAEnemy" .. i, frame, "SecureActionButtonTemplate")
 		frame.rows[i] = row
-		row:SetPoint("TOPLEFT", 6 + math.floor((i - 1) / PER_COLUMN) * WIDTH, -(TOP + (i - 1) % PER_COLUMN * ROW_HEIGHT))
+		row:SetPoint("TOPLEFT", 4 + math.floor((i - 1) / PER_COLUMN) * WIDTH, -(TOP + (i - 1) % PER_COLUMN * ROW_HEIGHT))
 		row:SetSize(WIDTH, ROW_HEIGHT)
 		row:RegisterForClicks("LeftButtonUp")
 		row:SetAttribute("useOnKeyDown", false)
@@ -236,8 +237,9 @@ function Enemies.Init()
 		row.target = row:CreateTexture(nil, "BACKGROUND")
 		row.target:SetAllPoints(row)
 		row.target:SetColorTexture(1, 0.82, 0, 0.25)
-		row.text = W.Strip(row, "GameFontHighlightSmall", 4, ROW_HEIGHT / 2, WIDTH - 28)
-		row.flag = W.Texture(row, "OVERLAY", "Interface\\WorldStateFrame\\AllianceFlag", WIDTH - 23, 0, 19, 19)
+		row.text = W.Strip(row, "GameFontHighlightSmall", 19, ROW_HEIGHT / 2, WIDTH - 20)
+		row.class = W.Strip(row, "GameFontHighlightSmall", 3, ROW_HEIGHT / 2, 14)
+		row.flag = W.Texture(row, "OVERLAY", "Interface\\WorldStateFrame\\AllianceFlag", 1, 0, 16, 16)
 		row.flag:Hide()
 		row:Hide()
 	end

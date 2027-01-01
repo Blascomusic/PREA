@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1-beta
+
+- Narrower enemy list. The flag takes the place of the class icon.
+
 ## 0.6-beta
 
 - Enemy list in battlegrounds: names in class colours, levels once seen, and who carries your flag. Click a player to target them. `/preabg` shows or hides it, or shows an example outside battlegrounds so you can choose its place.
