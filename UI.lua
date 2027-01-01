@@ -9,6 +9,7 @@ ns.UI = UI
 local WIDTH, HEIGHT = 600, 512
 local ROWS, ROW_HEIGHT = 5, 58
 local ROW_WIDTH = 512
+local ToggleSide
 local pages, form, detected = {}, nil, nil
 local listTab = "solo" -- which list is open
 local offset = 0
@@ -82,6 +83,11 @@ local function CreateWindow()
 	W.IconButton(f, "Interface\\Buttons\\UI-OptionsButton", WIDTH - 72, 39, "About and settings", function()
 		UI.ShowPage(UI.page == "settings" and UI.lastPage or "settings")
 	end)
+
+	local recent = W.IconButton(f, "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon", WIDTH - 102, 39, "Recent players", function() ToggleSide(UI.recent) end)
+	recent.icon:ClearAllPoints() -- this image has wide margins
+	recent.icon:SetPoint("TOPLEFT", 3, -3)
+	recent.icon:SetSize(22, 22)
 
 	local close = CreateFrame("Button", nil, f)
 	close:SetPoint("TOPRIGHT", -30, -8)
@@ -169,6 +175,7 @@ local function CreateHome()
 	end
 	Choice(120, "Queue solo", "List yourself and wait for a premade group to invite you.", "solo", "soloForm")
 	Choice(250, "Create a group", "List your group and pick the players you need.", "group", "groupForm")
+	W.Button(p, "Recent players", (WIDTH - 24 - 150) / 2, 400, 150, 24, function() ToggleSide(UI.recent) end)
 end
 
 ----------------------------------------------------------------------
@@ -530,7 +537,7 @@ end
 local function CreateList()
 	local p = Page("list")
 	p.title = W.Text(p, "GameFontNormal", 28, 81, 240)
-	p.filters = W.Button(p, "Filters", 430, 76, 92, 22, function() UI.filters:SetShown(not UI.filters:IsShown()) UI.Update() end)
+	p.filters = W.Button(p, "Filters", 430, 76, 92, 22, function() ToggleSide(UI.filters) end)
 	p.all = W.Check(p, "All battlegrounds", 296, 76, 104, function(on)
 		form.showAll = on
 		wipe(form.filters.bgs)
@@ -644,12 +651,13 @@ local function Languages()
 	return out
 end
 
-local FILTERS_HEIGHT = 427 -- ends at the bottom edge of the main window
+local SIDE_HEIGHT = 427 -- ends at the bottom edge of the main window
 
-local function CreateFilters()
+-- A smaller window attached to the right side of the main one
+local function SideWindow(title, width)
 	local f = CreateFrame("Frame", nil, UI.frame, "BackdropTemplate")
-	UI.filters = f
 	f:SetPoint("TOPLEFT", UI.frame, "TOPRIGHT", -36, -12)
+	f:SetSize(width, SIDE_HEIGHT)
 	f:SetBackdrop({
 		bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
 		tile = true, tileSize = 32, edgeSize = 24, insets = { left = 6, right = 6, top = 6, bottom = 6 },
@@ -657,7 +665,7 @@ local function CreateFilters()
 	f:SetClampedToScreen(true)
 	f:EnableMouse(true)
 	f:Hide()
-	W.Text(f, "GameFontNormalLarge", 18, 17):SetText("Filters")
+	W.Text(f, "GameFontNormalLarge", 18, 17):SetText(title)
 	local close = CreateFrame("Button", nil, f)
 	close:SetPoint("TOPRIGHT", -6, -6)
 	close:SetSize(32, 32)
@@ -666,7 +674,21 @@ local function CreateFilters()
 	close:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
 	close:GetHighlightTexture():SetBlendMode("ADD")
 	close:SetScript("OnClick", function() f:Hide() end)
+	return f
+end
 
+-- Both side windows use the same place, so only one is open at a time.
+function ToggleSide(window)
+	local show = not window:IsShown()
+	UI.filters:Hide()
+	UI.recent:Hide()
+	window:SetShown(show)
+	UI.Update()
+end
+
+local function CreateFilters()
+	local f = SideWindow("Filters", 234)
+	UI.filters = f
 	local function Flip(part, key)
 		local ticked = form.filters[part]
 		ticked[key] = not ticked[key] or nil
@@ -696,12 +718,11 @@ local function CreateFilters()
 		local column, line = (i - 1) % 2, math.floor((i - 1) / 2)
 		f.parts.langs[lang] = W.Check(f, ns.LANGUAGES[lang], 16 + column * 102, 293 + line * 20, 74, function() Flip("langs", lang) end)
 	end
-	f.reset = W.Button(f, "Reset filters", 52, FILTERS_HEIGHT - 40, 130, 22, function()
+	f.reset = W.Button(f, "Reset filters", 52, SIDE_HEIGHT - 40, 130, 22, function()
 		for _, ticked in pairs(form.filters) do wipe(ticked) end
 		Comm.SearchBlizzard(0)
 		UI.Update()
 	end)
-	f:SetSize(234, FILTERS_HEIGHT)
 end
 
 function UI.UpdateFilters()
@@ -711,6 +732,76 @@ function UI.UpdateFilters()
 			set(toggle, form.filters[part][key] or false)
 		end
 	end
+end
+
+----------------------------------------------------------------------
+-- Recent players: the last ones we grouped with
+----------------------------------------------------------------------
+local RECENT_ROWS, RECENT_HEIGHT = 20, 18
+
+local function RecentMenu(row)
+	local player = row.player
+	GameTooltip:Hide()
+	MenuUtil.CreateContextMenu(row, function(_, root)
+		root:CreateTitle(player.name)
+		root:CreateButton("Send message", function() ns.SendMessage(player.name) end)
+		root:CreateButton("Invite", function() ns.Invite(player.name) end)
+		root:CreateButton("Add friend", function() ns.AddFriend(player.name) end):SetEnabled(not ns.IsFriend(player))
+		root:CreateButton("Ignore", function() C_FriendList.AddIgnore(player.name) end)
+		root:CreateButton("Remove from this list", function() ns.ForgetRecent(player.name) end)
+		root:CreateButton("Cancel", function() end)
+	end)
+end
+
+local function CreateRecent()
+	local f = SideWindow("Recent players", 300)
+	UI.recent = f
+	f.rows = {}
+	for i = 1, RECENT_ROWS do
+		local row = CreateFrame("Button", nil, f)
+		f.rows[i] = row
+		row:SetPoint("TOPLEFT", 12, -(46 + (i - 1) * RECENT_HEIGHT))
+		row:SetSize(276, RECENT_HEIGHT)
+		row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		row:GetHighlightTexture():SetBlendMode("ADD")
+		row.name = W.Strip(row, "GameFontHighlightSmall", 6, RECENT_HEIGHT / 2, 188)
+		row.friend = W.Text(row, "GameFontDisableSmall", 196, 4, 74, "CENTER")
+		row.friend:SetText("Friend")
+		row.add = W.Button(row, "Add friend", 196, 1, 74, 16, function() ns.AddFriend(row.player.name) end)
+		row:RegisterForClicks("RightButtonUp")
+		row:SetScript("OnClick", RecentMenu)
+		W.Tooltip(row, function(self, tip)
+			local player = self.player
+			tip:AddLine(player.name, W.ClassColor(player.class))
+			tip:AddLine((player.level and ("Level %d "):format(player.level) or "") .. ns.CLASS[player.class].name, 1, 1, 1)
+			tip:AddLine("Last grouped: " .. date("%Y-%m-%d %H:%M", player.time), 1, 1, 1)
+			tip:AddLine("Right click to send a message or invite", 0.5, 0.5, 0.5)
+		end)
+	end
+	f.empty = W.Text(f, "GameFontDisable", 30, 170, 240, "CENTER")
+	f.empty:SetWordWrap(true)
+	f.empty:SetText("Nobody yet. The last 20 players you group with will appear here.")
+end
+
+function UI.UpdateRecent()
+	local f = UI.recent
+	if not f or not f:IsShown() or not ns.IsShown() then return end
+	local players = ns.RecentPlayers()
+	for i, row in ipairs(f.rows) do
+		local player = players[i]
+		row.player = player
+		row:SetShown(player ~= nil)
+		if player then
+			local r, g, b = W.ClassColor(player.class)
+			local items = { { icon = player.class, gap = 5 }, { player.name, r, g, b, gap = 5, keep = 40 } }
+			if player.level then items[3] = { "Lvl " .. player.level, 0.5, 0.5, 0.5 } end
+			row.name:Set(items, 14)
+			local friend = ns.IsFriend(player)
+			row.friend:SetShown(friend)
+			row.add:SetShown(not friend)
+		end
+	end
+	f.empty:SetShown(#players == 0)
 end
 
 ----------------------------------------------------------------------
@@ -894,6 +985,7 @@ function UI.Update()
 		UpdateList(page)
 		UI.UpdateFilters()
 	end
+	UI.UpdateRecent()
 end
 
 function UI.Toggle()
@@ -973,6 +1065,7 @@ function UI.Init()
 	CreateGroupForm()
 	CreateList()
 	CreateFilters()
+	CreateRecent()
 	CreateSettings()
 	UI.ApplyScale()
 	for _, edit in ipairs({ pages.soloForm.comment, pages.groupForm.comment, pages.groupForm.voiceText }) do

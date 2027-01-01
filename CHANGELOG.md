@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5-beta
+
+- Recent players: a window with the last 20 players you grouped with. Add them as friends, send a message or invite them again.
+
 ## 0.4.2-beta
 
 - Groups for Alterac Valley are limited to 5 players, the most that can queue together.

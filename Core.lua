@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.4.2 beta"
+ns.VERSION = "0.5 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -378,7 +378,7 @@ ns.events = events
 for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PVP_TYPES_ENABLED", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED",
 	"CHAT_MSG_ADDON", "CHAT_MSG_ADDON_LOGGED", "CHANNEL_ROSTER_UPDATE", "CHAT_MSG_CHANNEL_JOIN",
 	"CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST", "CHAT_MSG_SYSTEM", "CALENDAR_UPDATE_EVENT_LIST", "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_FAILED", "LFG_LIST_SEARCH_RESULT_UPDATED",
-	"LFG_LIST_ENTRY_CREATION_FAILED", "IGNORELIST_UPDATE", "PLAYER_ROLES_ASSIGNED" }) do
+	"LFG_LIST_ENTRY_CREATION_FAILED", "IGNORELIST_UPDATE", "PLAYER_ROLES_ASSIGNED", "FRIENDLIST_UPDATE", "BN_FRIEND_LIST_SIZE_CHANGED", "BN_FRIEND_INFO_CHANGED" }) do
 	events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event, ...)
@@ -393,6 +393,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" or event == "PLAYER_ROLES_ASSIGNED" then
 		SendWaitingInvites()
 		ns.CheckListing()
+		if event == "GROUP_ROSTER_UPDATE" then ns.RecordGroup() end
 		ns.Refresh()
 	elseif event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" then
 		Comm.OnSearchResults()
@@ -402,6 +403,8 @@ events:SetScript("OnEvent", function(_, event, ...)
 		Comm.OnBlizzardFailed()
 	elseif event == "IGNORELIST_UPDATE" then
 		ns.Refresh()
+	elseif event == "FRIENDLIST_UPDATE" or event == "BN_FRIEND_LIST_SIZE_CHANGED" or event == "BN_FRIEND_INFO_CHANGED" then
+		ns.UI.UpdateRecent()
 	elseif event == "LFG_LIST_SEARCH_FAILED" then
 		Comm.OnSearchFailed()
 	elseif event == "CALENDAR_UPDATE_EVENT_LIST" or event == "PVP_TYPES_ENABLED" then
@@ -413,6 +416,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 		if RequestPVPOptionsEnabled then RequestPVPOptionsEnabled() end
 		if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
 		ns.CheckListing()
+		ns.RecordGroup()
 		-- After /reload the PREA listing is gone, but Blizzard's is still there.
 		if not ns.active then Comm.UnlistOnBlizzard() end
 	elseif event == "PLAYER_LEVEL_UP" then
@@ -425,6 +429,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	elseif event == "ADDON_LOADED" and ... == ADDON then
 		PREADB = PREADB or {}
 		PREACharDB = PREACharDB or {}
+		PREACharDB.recent = PREACharDB.recent or {}
 		for key, value in pairs({ scale = "medium", alertSound = true, chatAlerts = true, uiSounds = true, minimap = true }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end

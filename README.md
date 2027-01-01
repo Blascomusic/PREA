@@ -20,6 +20,7 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 - Layers don't matter for PREA users: listings go straight from player to player.
 - Also shows players and groups from the PvP section of Blizzard's Group Finder, in every language. The game itself decides which ones it returns.
 - Optional: list your group in Blizzard's Group Finder too.
+- Recent players: keep in touch with the last 20 players you grouped with. Add them as friends, send a message or invite them again.
 - Alerts when a matching player or group joins the queue. Sounds can be turned off.
 
 ## Install
@@ -36,8 +37,8 @@ PREA has no server, no website tracking and no analytics. It only uses the game'
 - **When you open the window or refresh**, PREA sends a short request to those users, so they send you their listings. It shows your character name. While PREA is open or you are queued, you are also a member of a hidden chat channel, so that PREA users can find each other.
 - Typed text uses the game's logged addon messages. PREA does not send it when your account is muted, and does not show other players' text when your chat is disabled.
 - **Do not type personal information** such as a private address or a password in the comment or voice fields. Every PREA user of your faction can read them.
-- **On your computer**, PREA saves only your settings and the last form you filled in, in the game's SavedVariables folder. Delete `PREA.lua` there to erase them.
-- PREA never invites, sends messages or lists you without a click. It removes your listing by itself when your group is full, or when you join a group, enter a battleground or log out.
+- **On your computer**, PREA saves your settings, the last form you filled in and the last 20 players you grouped with (name, class, level, character ID and time), in the game's SavedVariables folder. This list is never sent to anyone. Delete `PREA.lua` there to erase everything.
+- PREA never invites, adds friends, sends messages or lists you without a click. It removes your listing by itself when your group is full, or when you join a group, enter a battleground or log out.
 - Players on your `/ignore` list are hidden.
 
 ## Feedback
