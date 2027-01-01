@@ -86,6 +86,31 @@ ns.LANGUAGES = { en = "English", fr = "French", de = "German", es = "Spanish", i
 
 function ns.Lang(locale) return locale:sub(1, 2):lower() end
 
+-- Several languages are saved and sent as their codes in a row: "enfr". This keeps the known
+-- ones, each once, and returns nothing when there is none.
+function ns.Languages(text)
+	local out, seen = {}, {}
+	for lang in text:gmatch("..") do
+		if ns.LANGUAGES[lang] and not seen[lang] then
+			seen[lang] = true
+			out[#out + 1] = lang
+		end
+	end
+	return out[1] and table.concat(out) or nil
+end
+
+-- "English, French", or in short "EN, FR". Short, above three: "EN, FR +2".
+function ns.LanguageText(langs, short)
+	if #langs == 2 then return ns.LANGUAGES[langs] end
+	local names, count = {}, #langs / 2
+	for lang in langs:gmatch("..") do
+		if not short or count <= 3 or #names < 2 then
+			names[#names + 1] = short and lang:upper() or ns.LANGUAGES[lang]
+		end
+	end
+	return table.concat(names, ", ") .. (#names < count and " +" .. count - #names or "")
+end
+
 -- The battlegrounds among these keys where players of both levels meet. Everywhere the level
 -- brackets apply, except in Alterac Valley: levels 51 to 60 play together there.
 function ns.SharedBGs(keys, levelA, levelB)

@@ -101,7 +101,6 @@ end
 local function IsBG(key) return ns.BG[key] end
 local function IsRole(key) return ns.ROLE[key] end
 local function IsClass(key) return ns.CLASS[key] end
-local function Lang(text) return ns.LANGUAGES[text] and text end
 
 -- Everything here comes from other players: anything unexpected drops the message.
 function Comm.Decode(text)
@@ -110,12 +109,12 @@ function Comm.Decode(text)
 	if f[2] ~= VERSION then return end
 	if f[1] == "S" and #f == 10 then
 		local l = { kind = "solo", class = f[4], spec = Int(f[5], 0, 3), roles = Keys(f[6], IsRole), level = Int(f[7], 1, 99),
-			bgs = Keys(f[8], IsBG), lang = Lang(f[9]), comment = "" }
+			bgs = Keys(f[8], IsBG), lang = ns.Languages(f[9]), comment = "" }
 		if ns.CLASS[l.class] and l.spec and l.roles ~= "" and l.level and l.bgs ~= "" then return l, f[10] == "1" end
 	elseif f[1] == "G" and #f == 14 then
 		local l = { kind = "group", class = f[4], spec = Int(f[5], 0, 3), level = Int(f[6], 1, 99),
 			bgs = Keys(f[7], IsBG), count = Int(f[8], 1, 40), size = Int(f[9], 2, 15),
-			classes = Keys(f[11], IsClass), voice = f[12] == "1", lang = Lang(f[13]), voiceText = "", comment = "" }
+			classes = Keys(f[11], IsClass), voice = f[12] == "1", lang = ns.Languages(f[13]), voiceText = "", comment = "" }
 		l.need, l.have = ns.UnpackRoles(f[10])
 		if l.need and ns.CLASS[l.class] and l.spec and l.level and l.bgs ~= "" and l.count and l.size
 			and l.size <= ns.MaxSize(l.bgs) and l.count < l.size then

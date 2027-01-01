@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3-beta
+
+- Tick several languages when you queue solo or list a group. Others see you as soon as one of them is ticked in their filter.
+
 ## 0.7.2-beta
 
 - Choose your language when you queue solo, or the language of your group. English by default.

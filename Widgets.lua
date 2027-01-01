@@ -320,8 +320,8 @@ function W.Box(parent, title, x, y, w, h)
 	return box
 end
 
--- Drop-down with one choice. items: { {value=, text=}, ... }
-function W.Dropdown(parent, x, y, w, getItems, isSelected, onSelect, getText)
+-- Drop-down. items: { {value=, text=}, ... }. With several choices (multi), the menu stays open.
+function W.Dropdown(parent, x, y, w, getItems, isSelected, onSelect, getText, multi)
 	local d = CreateFrame("Button", nil, parent)
 	d:SetPoint("TOPLEFT", x, -y)
 	d:SetSize(w, 32)
@@ -371,7 +371,7 @@ function W.Dropdown(parent, x, y, w, getItems, isSelected, onSelect, getText)
 		row:SetScript("OnClick", function(self)
 			W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
 			onSelect(self.item.value)
-			catcher:Hide()
+			if not multi then catcher:Hide() end
 			d:Update()
 		end)
 		d.rows[i] = row

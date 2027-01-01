@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.7.2 beta"
+ns.VERSION = "0.7.3 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -254,11 +254,11 @@ end
 -- What the player chose in the Filters window. In each part, nothing ticked means everything.
 function ns.PassesFilters(l, filters)
 	if next(filters.bgs) and l.bgs == "" then return false end -- another PvP activity
-	if next(filters.langs) and l.lang and not filters.langs[l.lang] then return false end
-	local function Any(ticked, keys)
-		for key in keys:gmatch(".") do if ticked[key] then return true end end
+	local function Any(ticked, keys, pattern)
+		for key in keys:gmatch(pattern or ".") do if ticked[key] then return true end end
 		return false
 	end
+	if next(filters.langs) and l.lang and not Any(filters.langs, l.lang, "..") then return false end
 	if l.kind == "solo" then
 		return (not next(filters.roles) or Any(filters.roles, l.roles)) and (not next(filters.classes) or filters.classes[l.class] or false)
 	end

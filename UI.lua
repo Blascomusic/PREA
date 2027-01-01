@@ -185,12 +185,21 @@ local function Languages()
 	return out
 end
 
+-- Ticks or unticks one of the languages you speak. None left: English.
+local function FlipSpoken(key)
+	local out = {}
+	for _, lang in ipairs(Languages()) do
+		if (form.lang:find(lang, 1, true) ~= nil) ~= (lang == key) then out[#out + 1] = lang end
+	end
+	form.lang = out[1] and table.concat(out) or "en"
+end
+
 local function LanguageDropdown(p, x, y, w)
 	return W.Dropdown(p, x, y, w, function()
 		local items = {}
 		for _, lang in ipairs(Languages()) do items[#items + 1] = { value = lang, text = ns.LANGUAGES[lang] } end
 		return items
-	end, function(lang) return form.lang == lang end, function(lang) form.lang = lang end, function() return ns.LANGUAGES[form.lang] end)
+	end, function(lang) return form.lang:find(lang, 1, true) ~= nil end, FlipSpoken, function() return ns.LanguageText(form.lang, true) end, true)
 end
 
 ----------------------------------------------------------------------
@@ -232,7 +241,7 @@ local function CreateSoloForm()
 		p.bgs[bg.key] = W.Check(p, "", 40, 198 + (i - 1) * 24, 320, function(on) form.solo.bgs[bg.key] = on or nil end)
 	end
 
-	W.Text(p, "GameFontNormalLarge", 400, 179):SetText("Your language")
+	W.Text(p, "GameFontNormalLarge", 400, 179):SetText("Your languages")
 	p.lang = LanguageDropdown(p, 400, 198, 146)
 
 	W.Text(p, "GameFontNormalLarge", 40, 302):SetText("Comment")
@@ -313,7 +322,7 @@ local function CreateGroupForm()
 		UI.Update()
 	end)
 	p.voiceText = W.Edit(p, "Discord, in-game voice...", 160, 298, 200, 40, function(text) form.group.voiceText = text end)
-	W.Text(p, "GameFontNormalLarge", 372, 302):SetText("Language")
+	W.Text(p, "GameFontNormalLarge", 364, 302):SetText("Languages")
 	p.lang = LanguageDropdown(p, 444, 295, 102)
 	W.Text(p, "GameFontNormalLarge", 64, 333):SetText("Comment")
 	p.comment = W.Edit(p, "Start time, strategy, requirements...", 160, 329, WIDTH - 214, 120, function(text) form.group.comment = text end)
@@ -355,7 +364,7 @@ local function RowTooltip(row, tip)
 		end
 		if l.voice then tip:AddLine("Voice chat: " .. (l.voiceText ~= "" and l.voiceText or "yes"), 0.5, 0.8, 1, true) end
 	end
-	if l.lang then tip:AddLine("Language: " .. ns.LANGUAGES[l.lang], 1, 1, 1) end
+	if l.lang then tip:AddLine((#l.lang > 2 and "Languages: " or "Language: ") .. ns.LanguageText(l.lang), 1, 1, 1, true) end
 	if l.own and l.kind == "group" and l.count < 2 then
 		tip:AddLine("Other players see your group once a second player has joined it.", 1, 0.5, 0.13, true)
 	end
@@ -1104,7 +1113,7 @@ function UI.Init()
 	form.solo = form.solo or { bgs = {}, comment = "" }
 	form.group = form.group or { bgs = { [ns.weekly] = true }, size = ns.BG[ns.weekly].max, want = {}, voice = false, voiceText = "", comment = "" }
 	form.filters = form.filters or { roles = {}, classes = {}, bgs = {}, langs = {} }
-	if not ns.LANGUAGES[form.lang] then form.lang = "en" end
+	form.lang = ns.Languages(form.lang or "") or "en"
 	local group = form.group
 	if not group.bgs then group.bgs, group.bg = { [group.bg or ns.weekly] = true }, nil end -- saved before 0.4
 	group.need = group.need or { T = 0, H = 0, D = 0 }
