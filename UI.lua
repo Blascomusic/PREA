@@ -328,7 +328,7 @@ local function CreateGroupForm()
 	p.lang = LanguageDropdown(p, 444, 295, 102)
 	W.Text(p, "GameFontNormalMed3", 64, 334, 92):SetText(L["Comment"])
 	p.comment = W.Edit(p, L["Start time, strategy, requirements..."], 160, 329, WIDTH - 214, 120, function(text) form.group.comment = text end)
-	p.blizzard = W.Check(p, L["Also list my group in Blizzard's Group Finder"], 38, 362, 268, function(on) form.group.blizzard = on end)
+	p.blizzard = W.Check(p, L["Also list my group in the Group Finder"], 38, 362, 268, function(on) form.group.blizzard = on end)
 	W.Text(p, "GameFontNormal", 336, 366, 60):SetText(L["Playstyle"])
 	p.playstyle = W.Dropdown(p, 400, 357, 146, function()
 		local items = {}
@@ -336,7 +336,7 @@ local function CreateGroupForm()
 		return items
 	end, function(value) return form.group.playstyle == value end, function(value) form.group.playstyle = value end, function() return Playstyle(form.group.playstyle) end)
 	W.Tooltip(p.blizzard, function(_, tip)
-		tip:AddLine(L["Blizzard's Group Finder"])
+		tip:AddLine(L["Group Finder"])
 		tip:AddLine(L["Players without PREA can find you too. Your comment and the roles you want are only visible in PREA."], 1, 1, 1, true)
 	end)
 
@@ -956,11 +956,26 @@ local function CreateSettings()
 
 	W.Text(p.options, "GameFontHighlight", 70, 255, 162):SetText(L["Ask for invitation message"])
 	p.ask = W.Edit(p.options, ns.ASK_TEXT, 236, 249, WIDTH - 54 - 236, 100, function(text)
-		PREADB.askText = text:find("%S") and text or ns.ASK_TEXT
+		PREADB.askText = ns.KeepText(text, ns.ASK_TEXT)
 	end)
 	W.Tooltip(p.ask, function(_, tip)
 		tip:AddLine(L["Ask for invitation message"])
 		tip:AddLine(L["Whispered to the group leader when you click Ask for invitation. {spec} becomes your specialization and class, {bg} the battleground."], 1, 1, 1, true)
+	end)
+
+	W.Text(p.options, "GameFontHighlight", 70, 285, 162):SetText(L["Language of sent messages"])
+	p.language = W.Dropdown(p.options, 236, 276, 170, function()
+		return { { value = "en", text = L["English"] }, { value = "game", text = L["Game language"] } }
+	end, function(value) return PREADB.sendLanguage == value end, function(value)
+		PREADB.sendLanguage = value
+		p.ask:SetText(ns.SentText("askText", ns.ASK_TEXT))
+		p.priority:SetText(ns.SentText("priorityText", ns.PRIORITY_TEXT))
+		ns.Enemies.Apply()
+		ns.Calls.Resize()
+	end, function() return PREADB.sendLanguage == "game" and L["Game language"] or L["English"] end)
+	W.Tooltip(p.language, function(_, tip)
+		tip:AddLine(L["Language of sent messages"])
+		tip:AddLine(L["Used for invitation requests, target priority and calls. English is understood by most players. In a text you wrote yourself, only {spec} and {bg} change."], 1, 1, 1, true)
 	end)
 
 	p.tools = CreateFrame("Frame", nil, p)
@@ -1002,8 +1017,8 @@ local function CreateSettings()
 	Option("enemyPercent", L["Health percentage"], 296, 108, 150, ns.Enemies)
 	Sliders("enemy", 134, ns.Enemies)
 	W.Text(p.tools, "GameFontHighlight", 48, 163, 184):SetText(L["Target priority message"])
-	p.priority = W.Edit(p.tools, "Focus {name}", 236, 157, WIDTH - 54 - 236, 60, function(text)
-		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
+	p.priority = W.Edit(p.tools, ns.PRIORITY_TEXT, 236, 157, WIDTH - 54 - 236, 60, function(text)
+		PREADB.priorityText = ns.KeepText(text, ns.PRIORITY_TEXT)
 		ns.Enemies.Apply()
 	end)
 	W.Tooltip(p.priority, function(_, tip)
@@ -1019,7 +1034,7 @@ local function CreateSettings()
 	Tool(L["Calls"], 324, "calls", L["Show in Battleground"], ns.Calls,
 		L["One click tells the battleground chat that enemies are coming or that all is safe, for each base and for your flag carrier. Not in Alterac Valley."])
 	Sliders("call", 348, ns.Calls)
-	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText(L["Players on your ignore list (/ignore) never show up in PREA."])
+	W.Text(p.options, "GameFontDisableSmall", 48, 318, WIDTH - 120):SetText(L["Players on your ignore list (/ignore) never show up in PREA."])
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
 		W.Text(p.about, "GameFontNormalLarge", 44, 352, 480):SetText(L["Source code and feedback"])
@@ -1245,9 +1260,10 @@ function UI.Init()
 	end
 	pages.soloForm.comment:SetText(form.solo.comment)
 	pages.groupForm.comment:SetText(form.group.comment)
-	pages.settings.priority:SetText(PREADB.priorityText)
+	pages.settings.priority:SetText(ns.SentText("priorityText", ns.PRIORITY_TEXT))
 	pages.settings.tone:Update()
-	pages.settings.ask:SetText(PREADB.askText)
+	pages.settings.ask:SetText(ns.SentText("askText", ns.ASK_TEXT))
+	pages.settings.language:Update()
 	for key, slider in pairs(UI.sliders) do slider:SetValue(PREADB[key]) end
 	pages.groupForm.voiceText:SetText(form.group.voiceText)
 	CreateMinimapButton()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.8-beta
+
+- Settings: choose the language of the messages PREA sends for you (invitation requests, target priority, calls): English, by default, or the language of your game.
+- The texts now say "Group Finder" only.
+
 ## 0.9.7-beta
 
 - PREA now speaks the language of your game: French, German, Spanish, Italian, Portuguese, Russian, Korean and Chinese (simplified and traditional). English everywhere else. Messages sent to other players stay in English by default.

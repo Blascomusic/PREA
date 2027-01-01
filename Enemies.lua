@@ -110,7 +110,7 @@ local function CanSend()
 end
 
 local function PriorityText(name)
-	local text = PREADB.priorityText:gsub("[%c|]", "")
+	local text = ns.SentText("priorityText", ns.PRIORITY_TEXT):gsub("[%c|]", "")
 	if not text:find("{name}", 1, true) then text = text .. " {name}" end
 	return (text:gsub("{name}", function() return name end))
 end

@@ -463,7 +463,7 @@ function Comm.ListOnBlizzard(bgs)
 	if not (C_LFGList and C_LFGList.CreateListing) then return end
 	local exists = C_LFGList.HasActiveEntryInfo()
 	if exists and not PREACharDB.blizzardListed then
-		ns.Print(L["You already have a listing in Blizzard's Group Finder, so PREA left it as it is."])
+		ns.Print(L["You already have a listing in the Group Finder, so PREA left it as it is."])
 		return
 	end
 	local best, bestLevel, activities = {}, {}, {}
@@ -476,7 +476,7 @@ function Comm.ListOnBlizzard(bgs)
 	end
 	for key in bgs:gmatch(".") do activities[#activities + 1] = best[key] end
 	if #activities == 0 then
-		ns.Print(L["Blizzard's Group Finder has no activity for these battlegrounds."])
+		ns.Print(L["The Group Finder has no activity for these battlegrounds."])
 		return
 	end
 	-- Blizzard's own form requires a role and a play style.
@@ -498,7 +498,7 @@ end
 function Comm.OnBlizzardFailed()
 	if not PREACharDB.blizzardListed or C_LFGList.HasActiveEntryInfo() then return end
 	PREACharDB.blizzardListed = nil
-	ns.Print(L["Blizzard's Group Finder refused the listing. Your PREA listing is not affected."])
+	ns.Print(L["The Group Finder refused the listing. Your PREA listing is not affected."])
 end
 
 function Comm.UnlistOnBlizzard()
@@ -508,7 +508,7 @@ function Comm.UnlistOnBlizzard()
 		C_LFGList.RemoveListing()
 		C_Timer.After(3, function()
 			if not ns.active and C_LFGList.HasActiveEntryInfo() then
-				ns.Print(L["Your group is still in Blizzard's Group Finder. Please remove it there."])
+				ns.Print(L["Your group is still in the Group Finder. Please remove it there."])
 			end
 		end)
 	end
@@ -614,7 +614,7 @@ function Comm.PrintStatus()
 	ns.Print(L["version %s, channel %s"]:format(ns.VERSION, Comm.ChannelID() and L["connected"] or L["not connected"]))
 	ns.Print(L["PREA users online now: %d"]:format(Comm.MemberCount()))
 	ns.Print(L["Listings from PREA: %s"]:format(Count(Comm.listings)))
-	ns.Print(L["Listings from Blizzard's Group Finder: %s (the game found %d)"]:format(Count(Comm.blizzard), Comm.found))
+	ns.Print(L["Listings from the Group Finder: %s (the game found %d)"]:format(Count(Comm.blizzard), Comm.found))
 	ns.Print(L["Messages waiting: %d, last result: %s"]:format(#queue, tostring(Comm.lastResult)))
 end
 

@@ -3,7 +3,7 @@
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.9.7 beta"
+ns.VERSION = "0.9.8 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -336,16 +336,32 @@ function ns.SendMessage(name)
 	ChatFrameUtil.SendTell(name)
 end
 
+-- Messages to other players are in English, unless the player chose the language of the game.
+-- A default text is always saved in English, so it follows this choice.
 ns.ASK_TEXT = "Hello, {spec} available for {bg}"
+ns.PRIORITY_TEXT = "Focus {name}"
+
+function ns.Say(text)
+	return PREADB.sendLanguage == "game" and L[text] or text
+end
+
+function ns.KeepText(text, default)
+	if not text:find("%S") or text == L[default] then return default end
+	return text
+end
+
+function ns.SentText(key, default)
+	return PREADB[key] == default and ns.Say(default) or PREADB[key]
+end
 
 function ns.InvitationText(bgKey, other)
 	local class, spec = ns.GetPlayerSpec()
 	local bg = ns.BG[bgKey]
 	local words = { spec = ns.SpecClassText(class, spec), bg = bg and bg.name or other }
-	if PREADB.askText == ns.ASK_TEXT then -- the text is in English, so are its words
+	if PREADB.sendLanguage ~= "game" then
 		words = { spec = ns.EnglishSpecClass(class, spec), bg = bg and bg.en or other }
 	end
-	return (PREADB.askText:gsub("[%c|]", ""):gsub("{(%l+)}", words))
+	return (ns.SentText("askText", ns.ASK_TEXT):gsub("[%c|]", ""):gsub("{(%l+)}", words))
 end
 
 -- Uses the battleground both sides picked.
@@ -449,7 +465,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 		if type(PREADB.enemyPercent) == "string" then PREADB.enemyPercent = PREADB.enemyPercent ~= "none" end -- from 0.9.2
 		PREACharDB = PREACharDB or {}
 		PREACharDB.recent = PREACharDB.recent or {}
-		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, enemyOpacity = 75, enemyPercent = true, timers = true, timerSize = 1, timerOpacity = 75, buffs = true, buffSize = 1, buffOpacity = 75, calls = true, callSize = 1, callOpacity = 75, priorityText = "Focus {name}" }) do
+		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, sendLanguage = "en", chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, enemyOpacity = 75, enemyPercent = true, timers = true, timerSize = 1, timerOpacity = 75, buffs = true, buffSize = 1, buffOpacity = 75, calls = true, callSize = 1, callOpacity = 75, priorityText = ns.PRIORITY_TEXT }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end
 		Comm.Init()

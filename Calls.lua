@@ -10,8 +10,8 @@ local Calls = {}
 ns.Calls = Calls
 
 local WIDTH, ROW_HEIGHT, TOP = 218, 21, 23
-local FLAG = { "Flag carrier", "FC", "inc on FC" }
--- What the window shows, what the chat says for it, and the whole first call when it isn't "inc <name>"
+local FLAG = { "Flag carrier", "inc on FC", "FC safe" }
+-- What the window shows, and both calls when they aren't "inc <name>" and "<name> safe"
 local PLACES = {
 	W = { FLAG },
 	A = { { "Stables" }, { "Lumber Mill" }, { "Blacksmith" }, { "Gold Mine" }, { "Farm" } },
@@ -50,10 +50,10 @@ local function Apply()
 		local place = places[i]
 		row:SetShown(place ~= nil)
 		if place then
-			local name = place[2] or place[1]
+			local name = ns.Say(place[1])
 			row.text:SetText(L[place[1]])
-			SetCall(row.inc, place[3] or "inc " .. name)
-			SetCall(row.safe, name .. " safe")
+			SetCall(row.inc, place[2] and ns.Say(place[2]) or ns.Say("inc %s"):format(name))
+			SetCall(row.safe, place[3] and ns.Say(place[3]) or ns.Say("%s safe"):format(name))
 		else
 			SetCall(row.inc)
 			SetCall(row.safe)
