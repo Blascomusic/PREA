@@ -825,7 +825,8 @@ local ABOUT = {
 	{ "GameFontHighlight", "|cffffd100/prea|r - Open or close the addon." },
 	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 3 },
 	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 3 },
-	{ "GameFontDisableSmall", "Free and open source (GPL v3). PREA is a community project, not affiliated with or endorsed by Blizzard Entertainment.", 10 },
+	{ "GameFontHighlight", "|cffffd100/prea status|r - Show how many PREA users you can reach.", 3 },
+	{ "GameFontDisableSmall", "Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment.", 8 },
 }
 
 local settingsTab = "settings"
@@ -849,17 +850,17 @@ local function CreateSettings()
 
 	p.options = CreateFrame("Frame", nil, p)
 	p.options:SetAllPoints(p)
-	W.Text(p.options, "GameFontNormalLarge", 44, 97):SetText("Window size")
+	W.Text(p.options, "GameFontNormalLarge", 44, 88):SetText("Window size")
 	p.scales = {}
 	for i, scale in ipairs(SCALES) do
-		p.scales[scale[1]] = W.Check(p.options, scale[2], 44 + (i - 1) * 110, 120, 80, function()
+		p.scales[scale[1]] = W.Check(p.options, scale[2], 44 + (i - 1) * 110, 107, 80, function()
 			PREADB.scale = scale[1]
 			UI.ApplyScale()
 			UI.Update()
 		end, true)
 	end
 
-	W.Text(p.options, "GameFontNormalLarge", 44, 157):SetText("Alerts and sounds")
+	W.Text(p.options, "GameFontNormalLarge", 44, 137):SetText("Alerts and sounds")
 	p.toggles = {}
 	for i, option in ipairs({
 		{ "alertSound", "Play a sound when a matching player or group joins the queue" },
@@ -867,13 +868,13 @@ local function CreateSettings()
 		{ "uiSounds", "Play sounds in the PREA window" },
 		{ "minimap", "Show the minimap button (the red dot for alerts is on it)" },
 	}) do
-		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 178 + (i - 1) * 26, 460, function(on)
+		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 156 + (i - 1) * 23, 460, function(on)
 			PREADB[option[1]] = on
 			UI.minimap:SetShown(PREADB.minimap)
 		end)
 	end
 
-	W.Text(p.options, "GameFontNormalLarge", 44, 293):SetText("Enemy health bars")
+	W.Text(p.options, "GameFontNormalLarge", 44, 271):SetText("Enemy health bars")
 	local function EnemyOption(key, label, x, y, width)
 		p.toggles[key] = W.Check(p.options, label, x, y, width, function(on)
 			PREADB[key] = on
@@ -881,11 +882,20 @@ local function CreateSettings()
 			UI.Update()
 		end)
 	end
-	EnemyOption("enemyList", "Show them in battlegrounds", 44, 314, 220)
-	EnemyOption("enemy10", "10 players", 64, 338, 90)
-	EnemyOption("enemy15", "15 players", 190, 338, 90)
-	W.Button(p.options, "Preview", 380, 316, 90, 20, ns.Enemies.Toggle)
-	W.Text(p.options, "GameFontDisableSmall", 48, 376, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
+	EnemyOption("enemyList", "Show in Battleground", 44, 290, 220)
+	EnemyOption("enemy10", "10 players", 64, 313, 90)
+	EnemyOption("enemy15", "15 players", 190, 313, 90)
+	W.Button(p.options, "Preview", 380, 292, 90, 20, ns.Enemies.Toggle)
+	W.Text(p.options, "GameFontHighlight", 70, 345):SetText("Target priority message")
+	p.priority = W.Edit(p.options, "Focus {name}", 236, 339, WIDTH - 54 - 236, 60, function(text)
+		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
+		ns.Enemies.Apply()
+	end)
+	W.Tooltip(p.priority, function(_, tip)
+		tip:AddLine("Target priority message")
+		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
+	end)
+	W.Text(p.options, "GameFontDisableSmall", 48, 377, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
 		W.Text(p.about, "GameFontNormalLarge", 44, 352):SetText("Source code and feedback")
@@ -1084,6 +1094,7 @@ function UI.Init()
 	end
 	pages.soloForm.comment:SetText(form.solo.comment)
 	pages.groupForm.comment:SetText(form.group.comment)
+	pages.settings.priority:SetText(PREADB.priorityText)
 	pages.groupForm.voiceText:SetText(form.group.voiceText)
 	CreateMinimapButton()
 	UI.UpdateFaction()

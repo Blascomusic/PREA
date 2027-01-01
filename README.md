@@ -21,7 +21,7 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 - Also shows players and groups from the PvP section of Blizzard's Group Finder, in every language. The game itself decides which ones it returns.
 - Optional: list your group in Blizzard's Group Finder too.
 - Recent players: keep in touch with the last 20 players you grouped with. Add them as friends, send a message or invite them again.
-- Enemy list in battlegrounds: a health bar in class colour for each player your team sees, and who carries your flag. Click a player to target them.
+- Enemy list in battlegrounds: a health bar in class colour for each player your team sees, and who carries your flag. Click a player to target them, or right click to set your focus or call the target in the battleground chat (raid leader and assistants).
 - Alerts when a matching player or group joins the queue. Sounds can be turned off.
 
 ## Install

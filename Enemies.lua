@@ -9,7 +9,7 @@ ns.Enemies = Enemies
 local WIDTH, ROW_HEIGHT, TOP = 142, 18, 22
 local MAX_ROWS = 15 -- not for Alterac Valley: 40 players are too many
 local SEEN, FORGET = 2, 30 -- seconds: the bar gets darker, then full again
-local frame
+local frame, menu
 local inside, preview = false, false
 local size -- 10 or 15 players, nil when this battleground has no list
 local choice -- what the player asked for in this battleground, over the settings
@@ -68,6 +68,31 @@ local function Paint()
 	end
 end
 
+-- Only the leader and the assistants of the battleground group can set a target for everyone.
+local function CanSend()
+	local instance = LE_PARTY_CATEGORY_INSTANCE
+	if not IsInGroup(instance) then return false end
+	return UnitIsGroupLeader("player", instance) or UnitIsGroupAssistant("player", instance)
+end
+
+local function PriorityText(name)
+	local text = PREADB.priorityText:gsub("[%c|]", "")
+	if not text:find("{name}", 1, true) then text = text .. " {name}" end
+	return (text:gsub("{name}", function() return name end))
+end
+
+-- What each choice of the right-click menu does for this player
+local function SetActions(row, enemy)
+	local name = enemy and not preview and enemy.name
+	local target = name and "/targetexact " .. name
+	row:SetAttribute("macrotext1", target or nil)
+	row:SetAttribute("enemy", enemy and enemy.name or nil)
+	row:SetAttribute("do-target", target or "")
+	-- The focus is set through the target, so that only the exact name can match.
+	row:SetAttribute("do-focus", name and "/cleartarget\n" .. target .. "\n/focus [@target,exists]\n/targetlasttarget" or "")
+	row:SetAttribute("do-send", name and (SLASH_INSTANCE_CHAT1 or "/i") .. " " .. PriorityText(name) or "")
+end
+
 local function Wanted()
 	if preview then return true end
 	if not inside or not size then return false end
@@ -84,10 +109,12 @@ local function Apply()
 	pending = false
 	local count = math.min(#roster, MAX_ROWS)
 	wipe(rowOf)
+	menu:Hide()
+	menu.send:SetEnabled(preview or CanSend())
 	for i, row in ipairs(frame.rows) do
 		local enemy = roster[i]
 		row.enemy = enemy
-		row:SetAttribute("macrotext1", enemy and not preview and "/targetexact " .. enemy.name or nil)
+		SetActions(row, enemy)
 		row:SetShown(enemy ~= nil)
 		if enemy then
 			rowOf[ns.NameKey(enemy.name)] = row
@@ -181,7 +208,7 @@ local function Tick()
 	if frame:IsShown() then Scan() end
 end
 
-local MATCH_EVENTS = { "UPDATE_BATTLEFIELD_SCORE", "PLAYER_TARGET_CHANGED", "ARENA_OPPONENT_UPDATE" }
+local MATCH_EVENTS = { "UPDATE_BATTLEFIELD_SCORE", "PLAYER_TARGET_CHANGED", "ARENA_OPPONENT_UPDATE", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED" }
 
 function Enemies.CheckZone()
 	local _, kind, _, _, players, _, _, map = GetInstanceInfo()
@@ -237,6 +264,8 @@ function Enemies.Toggle()
 	Apply()
 end
 
+Enemies.Apply = Apply
+
 -- A setting changed
 function Enemies.OnSetting()
 	choice = nil
@@ -244,6 +273,66 @@ function Enemies.OnSetting()
 end
 
 ns.enemyFlag = "HordeFlag"
+
+-- The right-click menu. Targeting is only allowed to secure buttons, and only the game's own
+-- restricted code may open a menu of such buttons during a fight: hence these small scripts.
+local OPEN = [[
+	if button ~= "RightButton" then
+		owner:Hide()
+		return
+	end
+	local name = self:GetAttribute("enemy")
+	if not name or owner:IsShown() and owner:GetAttribute("enemy") == name then
+		owner:Hide()
+		return false
+	end
+	owner:SetAttribute("enemy", name)
+	owner:GetFrameRef("target"):SetAttribute("macrotext1", self:GetAttribute("do-target"))
+	owner:GetFrameRef("focus"):SetAttribute("macrotext1", self:GetAttribute("do-focus"))
+	owner:GetFrameRef("send"):SetAttribute("macrotext1", self:GetAttribute("do-send"))
+	owner:ClearAllPoints()
+	owner:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 18, 2)
+	owner:Show()
+	owner:UnregisterAutoHide()
+	owner:RegisterAutoHide(1.5)
+	owner:AddToAutoHide(self)
+	owner:CallMethod("ShowName")
+	return false
+]]
+
+local function CreateMenu()
+	menu = CreateFrame("Frame", "PREAEnemyMenu", frame, "SecureHandlerBaseTemplate")
+	Enemies.menu = menu
+	menu:SetFrameStrata("DIALOG")
+	menu:SetClampedToScreen(true)
+	menu:EnableMouse(true)
+	menu:SetSize(136, 92)
+	local back = CreateFrame("Frame", nil, menu, "BackdropTemplate")
+	back:SetAllPoints(menu)
+	back:SetBackdrop(W.BOX)
+	back:SetBackdropColor(0.03, 0.03, 0.03, 1)
+	back:SetBackdropBorderColor(0.6, 0.6, 0.6)
+	local title = W.Text(back, "GameFontNormalSmall", 9, 8, 118)
+	function menu:ShowName() title:SetText(self:GetAttribute("enemy")) end
+	for i, choice in ipairs({ { "target", "Target" }, { "focus", "Set Focus" }, { "send", "Send target priority" }, { "cancel", "Cancel" } }) do
+		local b = CreateFrame("Button", "PREAEnemyMenu" .. i, menu, "SecureActionButtonTemplate")
+		menu[choice[1]] = b
+		b:SetPoint("TOPLEFT", 5, -(22 + (i - 1) * 16))
+		b:SetSize(126, 16)
+		b:SetFrameLevel(menu:GetFrameLevel() + 5)
+		b:RegisterForClicks("LeftButtonUp")
+		b:SetAttribute("useOnKeyDown", false)
+		b:SetAttribute("type1", choice[1] ~= "cancel" and "macro" or nil)
+		b:SetNormalFontObject("GameFontHighlightSmall")
+		b:SetDisabledFontObject("GameFontDisableSmall")
+		b:SetText(choice[2])
+		b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+		b:GetHighlightTexture():SetBlendMode("ADD")
+		menu:SetFrameRef(choice[1], b)
+		menu:WrapScript(b, "OnClick", "return nil, true", "owner:Hide()") -- closes after the action
+	end
+	menu:Hide()
+end
 
 function Enemies.Init()
 	frame = CreateFrame("Frame", "PREAEnemies", UIParent, "BackdropTemplate")
@@ -273,13 +362,14 @@ function Enemies.Init()
 	local close = W.CloseButton(frame, 20, Enemies.Toggle)
 	close:SetPoint("TOPRIGHT", -2, -2)
 
+	CreateMenu()
 	frame.rows = {}
 	for i = 1, MAX_ROWS do
 		local row = CreateFrame("Button", "PREAEnemy" .. i, frame, "SecureActionButtonTemplate")
 		frame.rows[i] = row
 		row:SetPoint("TOPLEFT", 4, -(TOP + (i - 1) * ROW_HEIGHT))
 		row:SetSize(WIDTH, ROW_HEIGHT)
-		row:RegisterForClicks("LeftButtonUp")
+		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		row:SetAttribute("useOnKeyDown", false)
 		row:SetAttribute("type1", "macro")
 		row.class = W.Strip(row, "GameFontHighlightSmall", 1, ROW_HEIGHT / 2, 16)
@@ -302,6 +392,7 @@ function Enemies.Init()
 		glow:Hide()
 		row:SetScript("OnEnter", function() glow:Show() end)
 		row:SetScript("OnLeave", function() glow:Hide() end)
+		menu:WrapScript(row, "OnClick", OPEN)
 		row:Hide()
 	end
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -318,6 +409,8 @@ function Enemies.Init()
 		elseif event == "PLAYER_TARGET_CHANGED" then
 			Look("target")
 			Paint()
+		elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
+			if InCombatLockdown() then pending = true else menu.send:SetEnabled(CanSend()) end
 		else
 			Scan()
 		end

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1-beta
+
+- Right click an enemy health bar for a menu: Target, Set Focus, and Send target priority. The last one writes "Focus" and the name in the battleground chat, for the raid leader and assistants. You can change the text in Settings.
+- About lists every command.
+
 ## 0.7-beta
 
 - Enemy list: each player is now a health bar in class colour, with the flag next to the name of the carrier. Bright bars are players your team sees now, dark ones show the last known health.
