@@ -25,6 +25,7 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 - Missing buffs: in battleground lobby, the buffs you still miss among those the classes of your team can give.
 - Calls: one click tells the battleground chat what is under attack or when it's safe. Nothing is sent without a click.
 - Alerts when a matching player or group joins the queue. Can be turned off in the options.
+- Addon in game language. You can choose in the options the language for the messages sent to other players.
 
 ## Install
 
