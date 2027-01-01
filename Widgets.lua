@@ -148,6 +148,18 @@ function W.Button(parent, text, x, y, w, h, onClick)
 	return b
 end
 
+-- Red cross
+function W.CloseButton(parent, size, onClick)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(size, size)
+	b:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+	b:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
+	b:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
+	b:GetHighlightTexture():SetBlendMode("ADD")
+	b:SetScript("OnClick", function() onClick() end)
+	return b
+end
+
 -- Small square button with a golden icon
 function W.IconButton(parent, icon, x, y, tooltip, onClick)
 	local b = CreateFrame("Button", nil, parent)

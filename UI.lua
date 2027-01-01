@@ -89,14 +89,7 @@ local function CreateWindow()
 	recent.icon:SetPoint("TOPLEFT", 3, -3)
 	recent.icon:SetSize(22, 22)
 
-	local close = CreateFrame("Button", nil, f)
-	close:SetPoint("TOPRIGHT", -30, -8)
-	close:SetSize(32, 32)
-	close:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-	close:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-	close:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-	close:GetHighlightTexture():SetBlendMode("ADD")
-	close:SetScript("OnClick", function() f:Hide() end)
+	W.CloseButton(f, 32, function() f:Hide() end):SetPoint("TOPRIGHT", -30, -8)
 
 	f.error = W.Text(f, "GameFontRedSmall", 136, 400, 244, "CENTER")
 	f.error:SetWordWrap(true)
@@ -419,13 +412,7 @@ local function CreateRow(p, i)
 		C_Timer.After(5, function() self:Enable() end)
 	end)
 	row.ask = W.Button(row, "Ask for invitation", 0, 0, 108, 20, function() Ask(row.listing) end)
-	row.delist = CreateFrame("Button", nil, row)
-	row.delist:SetSize(28, 28)
-	row.delist:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-	row.delist:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-	row.delist:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-	row.delist:GetHighlightTexture():SetBlendMode("ADD")
-	row.delist:SetScript("OnClick", LeaveQueue)
+	row.delist = W.CloseButton(row, 28, LeaveQueue)
 	row:RegisterForClicks("RightButtonUp")
 	row:SetScript("OnClick", function(self) OpenMenu(self, self.listing) end)
 	W.Tooltip(row, function(self, tip)
@@ -666,14 +653,7 @@ local function SideWindow(title, width)
 	f:EnableMouse(true)
 	f:Hide()
 	W.Text(f, "GameFontNormalLarge", 18, 17):SetText(title)
-	local close = CreateFrame("Button", nil, f)
-	close:SetPoint("TOPRIGHT", -6, -6)
-	close:SetSize(32, 32)
-	close:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
-	close:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
-	close:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
-	close:GetHighlightTexture():SetBlendMode("ADD")
-	close:SetScript("OnClick", function() f:Hide() end)
+	W.CloseButton(f, 32, function() f:Hide() end):SetPoint("TOPRIGHT", -6, -6)
 	return f
 end
 
@@ -783,6 +763,17 @@ local function CreateRecent()
 	f.empty:SetText("Nobody yet. The last 20 players you group with will appear here.")
 end
 
+-- /preafriends
+function UI.ToggleRecent()
+	if ns.IsShown() and UI.recent:IsShown() then
+		UI.frame:Hide()
+		return
+	end
+	UI.recent:Hide()
+	UI.frame:Show()
+	ToggleSide(UI.recent)
+end
+
 function UI.UpdateRecent()
 	local f = UI.recent
 	if not f or not f:IsShown() or not ns.IsShown() then return end
@@ -830,9 +821,11 @@ local ABOUT = {
 	{ "GameFontHighlight", "Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together." },
 	{ "GameFontHighlight", "PREA is open source and all your feedback to make it better is appreciated!" },
 	{ "GameFontHighlight", "The addon will be in constant improvement, bringing significant features to make community PvP a thing again." },
-	{ "GameFontNormalLarge", "Commands", 22 },
+	{ "GameFontNormalLarge", "Commands", 14 },
 	{ "GameFontHighlight", "|cffffd100/prea|r - Open or close the addon." },
-	{ "GameFontDisableSmall", "Free and open source (GPL v3). PREA is a community project, not affiliated with or endorsed by Blizzard Entertainment.", 18 },
+	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 3 },
+	{ "GameFontHighlight", "|cffffd100/preabg|r - Show or hide the enemy list in a battleground.", 3 },
+	{ "GameFontDisableSmall", "Free and open source (GPL v3). PREA is a community project, not affiliated with or endorsed by Blizzard Entertainment.", 10 },
 }
 
 local settingsTab = "settings"
@@ -843,13 +836,13 @@ local function CreateSettings()
 	p.about:SetAllPoints(p)
 	local above
 	for _, line in ipairs(ABOUT) do
-		local text = W.Text(p.about, line[1], 44, 100, WIDTH - 118)
+		local text = W.Text(p.about, line[1], 44, 92, WIDTH - 118)
 		text:SetWordWrap(true)
 		text:SetSpacing(3)
 		text:SetText(line[2])
 		if above then
 			text:ClearAllPoints()
-			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 12))
+			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 10))
 		end
 		above = text
 	end
@@ -873,13 +866,16 @@ local function CreateSettings()
 		{ "chatAlerts", "Write a line in chat when a matching player or group joins the queue" },
 		{ "uiSounds", "Play sounds in the PREA window" },
 		{ "minimap", "Show the minimap button (the red dot for alerts is on it)" },
+		{ "enemyList", "Show the enemy list in battlegrounds" },
 	}) do
 		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 230 + (i - 1) * 26, 460, function(on)
 			PREADB[option[1]] = on
 			UI.minimap:SetShown(PREADB.minimap)
+			if option[1] == "enemyList" then ns.Enemies.Apply() end
 		end)
 	end
-	W.Text(p.options, "GameFontDisableSmall", 48, 346, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
+	W.Button(p.options, "Preview", 380, 335, 90, 20, function() ns.Enemies.Toggle() end)
+	W.Text(p.options, "GameFontDisableSmall", 48, 368, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
 		W.Text(p.about, "GameFontNormalLarge", 44, 352):SetText("Source code and feedback")

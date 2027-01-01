@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6-beta
+
+- Enemy list in battlegrounds: names in class colours, levels once seen, and who carries your flag. Click a player to target them. `/preabg` shows or hides it, or shows an example outside battlegrounds so you can choose its place.
+- `/preafriends` opens your recent players.
+
 ## 0.5-beta
 
 - Recent players: a window with the last 20 players you grouped with. Add them as friends, send a message or invite them again.

@@ -21,13 +21,14 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 - Also shows players and groups from the PvP section of Blizzard's Group Finder, in every language. The game itself decides which ones it returns.
 - Optional: list your group in Blizzard's Group Finder too.
 - Recent players: keep in touch with the last 20 players you grouped with. Add them as friends, send a message or invite them again.
+- Enemy list in battlegrounds: names in class colours, levels once seen, and who carries your flag. Click a player to target them.
 - Alerts when a matching player or group joins the queue. Sounds can be turned off.
 
 ## Install
 
 Put the addon in a folder named `PREA` inside the `Interface/AddOns` folder of World of Warcraft: Forever. You should get `Interface/AddOns/PREA/PREA.toc`.
 
-Type `/prea` or click the minimap button. `/prea status` shows how many PREA users you can reach.
+Type `/prea` or click the minimap button. `/preafriends` opens your recent players, and `/preabg` shows or hides the enemy list. `/prea status` shows how many PREA users you can reach.
 
 ## What PREA sends and stores
 
