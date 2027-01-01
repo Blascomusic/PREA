@@ -25,13 +25,14 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 - Recent players: keep in touch with the last 20 players you grouped with. Add them as friends, send a message or invite them again.
 - Enemy list in battlegrounds: a health bar in class colour for each player your team sees, with the health left in percent, and who carries your flag. Click a player to target them, or right click to set your focus or call the target in the battleground chat (raid leader and assistants).
 - Battleground timers: who holds each base, captures in progress, the flag, and who wins when (Arathi Basin and Darkspear Islands). Graveyards and towers under attack in Alterac Valley.
+- Missing buffs: before a battleground starts, the buffs you still miss among those the classes of your team can give.
 - Alerts when a matching player or group joins the queue. Sounds can be turned off.
 
 ## Install
 
 Put the addon in a folder named `PREA` inside the `Interface/AddOns` folder of World of Warcraft: Forever. You should get `Interface/AddOns/PREA/PREA.toc`.
 
-Type `/prea` or click the minimap button. Right-click that button for a menu. `/preafriends` opens your recent players, and `/preaen` shows or hides the enemy list, `/preatimer` the timers. `/prea status` shows how many PREA users you can reach.
+Type `/prea` or click the minimap button. Right-click that button for a menu. `/preafriends` opens your recent players, and `/preaen` shows or hides the enemy list, `/preatimer` the timers, `/preabuff` your missing buffs. `/prea status` shows how many PREA users you can reach.
 
 ## What PREA sends and stores
 

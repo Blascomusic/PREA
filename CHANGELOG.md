@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4-beta
+
+- Missing buffs: before a battleground starts, a small window lists the buffs you still miss, among those the classes of your team can give: Power Word: Fortitude, Arcane Intellect, Mark of the Wild and a paladin blessing. `/preabuff`, minimap menu, size and opacity in Settings.
+
 ## 0.9.3-beta
 
 - Enemy health bars: the percentage is always the health left, and can be turned off. Dead players show "Dead".

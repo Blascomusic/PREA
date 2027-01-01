@@ -870,13 +870,14 @@ local ABOUT = {
 	{ "GameFontHighlight", "Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together." },
 	{ "GameFontHighlight", "PREA is open source and all your feedback to make it better is appreciated!" },
 	{ "GameFontHighlight", "The addon will be in constant improvement, bringing significant features to make community PvP a thing again." },
-	{ "GameFontNormalLarge", "Commands", 14 },
+	{ "GameFontNormalLarge", "Commands", 9 },
 	{ "GameFontHighlight", "|cffffd100/prea|r - Open or close the addon." },
-	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 3 },
-	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 3 },
-	{ "GameFontHighlight", "|cffffd100/preatimer|r - Show or hide the battleground timers.", 3 },
-	{ "GameFontHighlight", "|cffffd100/prea status|r - Show how many PREA users you can reach.", 3 },
-	{ "GameFontDisableSmall", "Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment.", 8 },
+	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 1 },
+	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 1 },
+	{ "GameFontHighlight", "|cffffd100/preatimer|r - Show or hide the battleground timers.", 1 },
+	{ "GameFontHighlight", "|cffffd100/preabuff|r - Show or hide the buffs you miss before a battleground.", 1 },
+	{ "GameFontHighlight", "|cffffd100/prea status|r - Show how many PREA users you can reach.", 1 },
+	{ "GameFontDisableSmall", "Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment.", 5 },
 }
 
 local settingsTab = "settings"
@@ -893,7 +894,7 @@ local function CreateSettings()
 		text:SetText(line[2])
 		if above then
 			text:ClearAllPoints()
-			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 7))
+			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 5))
 		end
 		above = text
 	end
@@ -986,13 +987,22 @@ local function CreateSettings()
 		tip:AddLine("Target priority message")
 		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
 	end)
-	W.Text(p.tools, "GameFontNormalLarge", 44, 232):SetText("Timers")
-	Option("timers", "Show in Battleground", 44, 252, 220, ns.Timers)
-	W.Button(p.tools, "Preview", 456, 252, 90, 20, ns.Timers.Toggle)
-	Sliders("timer", 283, ns.Timers)
-	local help = W.Text(p.tools, "GameFontDisableSmall", 48, 314, WIDTH - 120)
-	help:SetWordWrap(true)
-	help:SetText("Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.")
+	W.Text(p.tools, "GameFontNormalLarge", 44, 222):SetText("Timers")
+	Option("timers", "Show in Battleground", 44, 242, 220, ns.Timers)
+	W.Button(p.tools, "Preview", 456, 242, 90, 20, ns.Timers.Toggle)
+	Sliders("timer", 271, ns.Timers)
+	W.Tooltip(p.toggles.timers, function(_, tip)
+		tip:AddLine("Timers")
+		tip:AddLine("Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.", 1, 1, 1, true)
+	end)
+	W.Text(p.tools, "GameFontNormalLarge", 44, 306):SetText("Missing buffs")
+	Option("buffs", "Show in the battleground lobby", 44, 326, 250, ns.Buffs)
+	W.Tooltip(p.toggles.buffs, function(_, tip)
+		tip:AddLine("Missing buffs")
+		tip:AddLine("The buffs you don't have yet, among those the classes of your team can give. The window closes when the battleground starts.", 1, 1, 1, true)
+	end)
+	W.Button(p.tools, "Preview", 456, 326, 90, 20, ns.Buffs.Toggle)
+	Sliders("buff", 355, ns.Buffs)
 	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
@@ -1162,6 +1172,7 @@ local function CreateMinimapButton()
 			root:CreateButton(UI.frame:IsShown() and "Close PREA" or "Open PREA", UI.Toggle)
 			root:CreateButton(ns.Enemies.frame:IsShown() and "Hide enemies" or "Show enemies", ns.Enemies.Toggle)
 			root:CreateButton(ns.Timers.frame:IsShown() and "Hide timers" or "Show timers", ns.Timers.Toggle)
+			root:CreateButton(ns.Buffs.frame:IsShown() and "Hide missing buffs" or "Show missing buffs", ns.Buffs.Toggle)
 			root:CreateButton("Settings", function() ShowSettings("settings") end)
 			root:CreateButton("About", function() ShowSettings("about") end)
 		end)

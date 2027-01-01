@@ -6,7 +6,7 @@
 ## Category-enUS: PvP
 ## X-Website: https://github.com/Blascomusic/PREA
 ## X-License: GPL-3.0-only
-## Version: 0.9.3-beta
+## Version: 0.9.4-beta
 ## IconTexture: Interface\Icons\INV_BannerPVP_01
 ## SavedVariables: PREADB
 ## SavedVariablesPerCharacter: PREACharDB
@@ -20,3 +20,4 @@ Widgets.lua
 UI.lua
 Enemies.lua
 Timers.lua
+Buffs.lua
