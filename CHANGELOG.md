@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.6-beta
+
+- Timers in Alterac Valley: the health of Vanndar, Balinda, Drek'Thar and Galvangar, while someone of your team is close to them and looks at them.
+
 ## 0.9.5-beta
 
 - Calls: a small window with "Call inc" and "Safe" buttons for each base (Arathi Basin, Darkspear Islands) and for your flag carrier (Warsong Gulch, Darkspear Islands). One click writes "inc Farm" or "Farm safe" in the battleground chat. `/preacalls`, minimap menu, size and opacity in Settings.

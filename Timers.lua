@@ -18,7 +18,7 @@ local SIDES = { A = "Alliance", H = "Horde" }
 local GAMES = {
 	A = { capture = 60, rates = { 10 / 12, 10 / 9, 10 / 6, 10 / 3, 30 }, tick = { 10, 10, 10, 10, 30 } },
 	D = { capture = 60, rates = { 1, 1.5, 2, 25 }, tick = { 2, 3, 4, 50 }, flag = true },
-	V = { capture = 301, attacksOnly = true }, -- graveyards and towers
+	V = { capture = 301, attacksOnly = true, bosses = true }, -- graveyards and towers
 }
 
 -- What the icons of the game's map mean, by their place in Minimap/POIIcons
@@ -38,6 +38,14 @@ Icons("D", 217, 218, 215, 219, 216) -- ruins
 Icons("V", 8, 4, 15, 14, 13)        -- graveyards
 Icons("V", 6, 9, 11, 12, 10)        -- towers and bunkers
 
+-- The bosses of Alterac Valley. During a match the game hides the names of creatures from addons, but not
+-- their level: only the generals are elites of level 62, and only the captains are elites of level 61.
+local BOSSES = {
+	{ side = "A", level = 62, name = "Vanndar" }, { side = "A", level = 61, name = "Balinda" },
+	{ side = "H", level = 62, name = "Drek'Thar" }, { side = "H", level = 61, name = "Galvangar" },
+}
+local BOSS_OLD, BOSS_FORGET = 2, 60 -- seconds: the last known health gets darker, then it is unknown again
+
 local frame
 local bg, game                 -- the battleground we are in, and its rules when it has timers
 local preview = false
@@ -47,6 +55,7 @@ local known = false            -- false until the first look at the map
 local score, scored = nil, {}  -- last score, and when each side last got points
 local holding = {}             -- how many bases each side had at the last look
 local flagBack, carrier, carrierSide
+local bossSeen, bossDead = {}, {} -- by place in BOSSES: when we last saw it, and is it dead?
 
 local function Readable(value) return value ~= nil and not (issecretvalue and issecretvalue(value)) end
 local function Clock(seconds)
@@ -170,6 +179,55 @@ local function WinText(now)
 	return winner and ("%s wins in %s"):format(SIDES[winner], Clock(left)) or "Draw in " .. Clock(left), COLORS[winner or "N"], final
 end
 
+-- Which boss is this unit?
+local function BossOf(unit)
+	local exists, kind, level = UnitExists(unit), UnitClassification(unit), UnitLevel(unit)
+	if not (Readable(exists) and exists and Readable(kind) and Readable(level)) or kind ~= "elite" and kind ~= "worldboss" then return end
+	if level == -1 and UnitLevel("player") > 51 then level = 62 end -- "??": too high for the player to know
+	local side = UnitFactionGroup(unit)
+	if not Readable(side) then
+		local enemy, mine = UnitCanAttack("player", unit), UnitFactionGroup("player")
+		if not Readable(enemy) then return end
+		side = enemy and (mine == "Alliance" and "Horde" or "Alliance") or mine
+	end
+	for i, boss in ipairs(BOSSES) do
+		if boss.level == level and SIDES[boss.side] == side then return i end
+	end
+end
+
+local function LookAtBoss(unit)
+	local i = BossOf(unit)
+	if not i or bossDead[i] then return end
+	local visible = UnitIsVisible(unit)
+	if not (Readable(visible) and visible) then return end
+	local row = frame.bosses[i]
+	local shown, dead = ns.Enemies.ShowHealth(unit, row.bar, row.time)
+	if shown then bossSeen[i], bossDead[i] = GetTime(), dead end
+end
+
+-- We only know the health of a boss while someone of the team is next to it and looks at it.
+local function ReadBosses()
+	if not game.bosses or not frame:IsShown() then return end
+	for i = 1, GetNumGroupMembers() do LookAtBoss("raid" .. i .. "target") end
+	for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+		local unit = plate.namePlateUnitToken
+		if Readable(unit) then LookAtBoss(unit) end
+	end
+	LookAtBoss("mouseover")
+	LookAtBoss("target")
+end
+
+local function PaintBosses(now)
+	for i, row in ipairs(frame.bosses) do
+		row:SetShown(game.bosses or false)
+		local age = now - (bossSeen[i] or -BOSS_FORGET)
+		local known = bossDead[i] or age < BOSS_FORGET
+		if not known then row.time:SetText("-") end
+		row.bar:SetShown(known)
+		row:SetAlpha((bossDead[i] or known and age >= BOSS_OLD) and 0.6 or 1)
+	end
+end
+
 local function Fill(row, icon, text, color, time, part)
 	local x, y = icon % 14 * CELL, math.floor(icon / 14) * CELL
 	row.icon:SetTexCoord(x / 256, (x + CELL) / 256, y / 512, (y + CELL) / 512)
@@ -216,6 +274,11 @@ local function Paint()
 	frame.win:SetTextColor(color[1], color[2], color[3])
 	frame.final:SetText(final and "Final score: " .. final or "")
 	local top = TOP + (game.attacksOnly and 19 or 36)
+	PaintBosses(now)
+	local first = game.bosses and #BOSSES * ROW_HEIGHT + 4 or 0 -- the bosses come before the rest
+	top = top + first
+	frame.win:ClearAllPoints()
+	frame.win:SetPoint("TOPLEFT", 8, -(TOP + first))
 	for i = 1, count do
 		frame.rows[i]:ClearAllPoints()
 		frame.rows[i]:SetPoint("TOPLEFT", 5, -(top + (i - 1) * ROW_HEIGHT))
@@ -242,6 +305,7 @@ local function Tick()
 		ReadBases()
 		ReadScore()
 		ReadFlag()
+		ReadBosses()
 	end
 	Paint()
 end
@@ -253,6 +317,7 @@ end
 
 local function Reset(newGame)
 	game, known, score, scored = newGame, false, nil, {}
+	bossSeen, bossDead = {}, {}
 	bases, holding, flagBack, carrier, carrierSide = {}, {}, nil, nil, nil
 end
 
@@ -308,9 +373,11 @@ end
 local function FitIcons()
 	local pixels = Pixels(frame)
 	local size = math.max(1, math.floor((ROW_HEIGHT + 0.5) * pixels / CELL)) * CELL / pixels
-	for _, row in ipairs(frame.rows) do
-		row.icon:SetSize(size, size)
-		row.icon:SetPoint("TOPLEFT", (ROW_HEIGHT - size) / 2, -(ROW_HEIGHT - size) / 2)
+	for _, rows in ipairs({ frame.rows, frame.bosses }) do
+		for _, row in ipairs(rows) do
+			row.icon:SetSize(size, size)
+			row.icon:SetPoint("TOPLEFT", (ROW_HEIGHT - size) / 2, -(ROW_HEIGHT - size) / 2)
+		end
 	end
 end
 
@@ -332,10 +399,10 @@ function Timers.Init()
 	Timers.frame = frame
 	frame.win = W.Text(frame, "GameFontHighlightOutline", 8, TOP, WIDTH - 6)
 	frame.final = W.Text(frame, "GameFontHighlightOutline", 8, TOP + 16, WIDTH - 6)
-	frame.rows = {}
-	for i = 1, MAX_ROWS do
+	frame.rows, frame.bosses = {}, {}
+	for i = 1, MAX_ROWS + #BOSSES do
 		local row = CreateFrame("Frame", nil, frame)
-		frame.rows[i] = row
+		if i <= MAX_ROWS then frame.rows[i] = row else frame.bosses[i - MAX_ROWS] = row end
 		row:SetSize(WIDTH, ROW_HEIGHT)
 		row.icon = W.Texture(row, "ARTWORK", "Interface\\Minimap\\POIIcons", 0, 0, CELL, CELL)
 		row.icon:SetTexture("Interface\\Minimap\\POIIcons", nil, nil, "NEAREST")
@@ -352,9 +419,17 @@ function Timers.Init()
 		row.time = W.Text(over, "GameFontHighlightOutline", WIDTH - 41, 3, 38, "RIGHT")
 		row:Hide()
 	end
+	for i, row in ipairs(frame.bosses) do
+		local boss = BOSSES[i]
+		row:SetPoint("TOPLEFT", 5, -(TOP + (i - 1) * ROW_HEIGHT))
+		Fill(row, boss.side == "A" and 43 or 44, boss.name, COLORS[boss.side], "", 1)
+		row:Hide()
+	end
 	-- Without a background, only the texts and the icons are left.
 	function frame:OnFade(strength)
-		for _, row in ipairs(self.rows) do row.bar:SetAlpha(strength) end
+		for _, rows in ipairs({ self.rows, self.bosses }) do
+			for _, row in ipairs(rows) do row.bar:SetAlpha(strength) end
+		end
 	end
 	frame:Fade()
 	Timers.Resize()

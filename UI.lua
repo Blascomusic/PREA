@@ -998,7 +998,7 @@ local function CreateSettings()
 		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
 	end)
 	Tool("Timers", 200, "timers", "Show in Battleground", ns.Timers,
-		"Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.")
+		"Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack, and the health of the generals and captains while your team is next to them.")
 	Sliders("timer", 224, ns.Timers)
 	Tool("Missing buffs", 262, "buffs", "Show in the battleground lobby", ns.Buffs,
 		"The buffs you don't have yet, among those the classes of your team can give. The window closes when the battleground starts.")

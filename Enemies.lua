@@ -61,6 +61,22 @@ toPercent:SetType(Enum.LuaCurveType.Linear)
 toPercent:AddPoint(0, 0.51)
 toPercent:AddPoint(1, 100)
 
+-- Health may be a secret value: an addon can show it in a bar and in a text, but not read it.
+-- Returns true when there was something to show. "text" is optional.
+function Enemies.ShowHealth(unit, bar, text)
+	local dead = UnitIsDeadOrGhost(unit)
+	if Readable(dead) and dead then
+		bar:SetValue(0)
+		if text then text:SetText("Dead") end
+		return true, true
+	end
+	local ok, health = pcall(UnitHealthPercent, unit, true)
+	if not ok or not Secret(health) and health == nil then return false end
+	bar:SetValue(health)
+	if text then pcall(function() text:SetFormattedText("%.0f%%", UnitHealthPercent(unit, true, toPercent)) end) end
+	return true
+end
+
 local function Paint()
 	if not frame:IsShown() then return end
 	local target, now = NameOf("target"), GetTime()
@@ -192,22 +208,7 @@ local function Look(unit)
 	local row = rowOf[key]
 	local visible = UnitIsVisible(unit)
 	if row and Readable(visible) and visible then
-		local dead = UnitIsDeadOrGhost(unit)
-		if Readable(dead) and dead then
-			row.bar:SetValue(0)
-			row.percent:SetText("Dead")
-			seen[key] = GetTime()
-		else
-			local ok, health = pcall(UnitHealthPercent, unit, true)
-			if ok and (Secret(health) or health ~= nil) then
-				row.bar:SetValue(health)
-				if percent then
-					-- Only the game can write a secret value.
-					pcall(function() row.percent:SetFormattedText("%.0f%%", UnitHealthPercent(unit, true, toPercent)) end)
-				end
-				seen[key] = GetTime()
-			end
-		end
+		if Enemies.ShowHealth(unit, row.bar, percent and row.percent) then seen[key] = GetTime() end
 	end
 	return key
 end
