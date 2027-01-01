@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.6.1 beta"
+ns.VERSION = "0.7 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -430,7 +430,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 		PREADB = PREADB or {}
 		PREACharDB = PREACharDB or {}
 		PREACharDB.recent = PREACharDB.recent or {}
-		for key, value in pairs({ scale = "medium", alertSound = true, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true }) do
+		for key, value in pairs({ scale = "medium", alertSound = true, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end
 		Comm.Init()
@@ -446,6 +446,6 @@ SlashCmdList.PREA = function(text)
 end
 SLASH_PREAFRIENDS1 = "/preafriends"
 SlashCmdList.PREAFRIENDS = function() ns.UI.ToggleRecent() end
-SLASH_PREABG1 = "/preabg"
-SlashCmdList.PREABG = function() ns.Enemies.Toggle() end
+SLASH_PREAEN1 = "/preaen"
+SlashCmdList.PREAEN = function() ns.Enemies.Toggle() end
 function PREA_OnCompartmentClick() ns.UI.Toggle() end

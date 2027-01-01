@@ -824,7 +824,7 @@ local ABOUT = {
 	{ "GameFontNormalLarge", "Commands", 14 },
 	{ "GameFontHighlight", "|cffffd100/prea|r - Open or close the addon." },
 	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 3 },
-	{ "GameFontHighlight", "|cffffd100/preabg|r - Show or hide the enemy list in a battleground.", 3 },
+	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 3 },
 	{ "GameFontDisableSmall", "Free and open source (GPL v3). PREA is a community project, not affiliated with or endorsed by Blizzard Entertainment.", 10 },
 }
 
@@ -852,30 +852,40 @@ local function CreateSettings()
 	W.Text(p.options, "GameFontNormalLarge", 44, 97):SetText("Window size")
 	p.scales = {}
 	for i, scale in ipairs(SCALES) do
-		p.scales[scale[1]] = W.Check(p.options, scale[2], 44, 120 + (i - 1) * 26, 120, function()
+		p.scales[scale[1]] = W.Check(p.options, scale[2], 44 + (i - 1) * 110, 120, 80, function()
 			PREADB.scale = scale[1]
 			UI.ApplyScale()
 			UI.Update()
 		end, true)
 	end
 
-	W.Text(p.options, "GameFontNormalLarge", 44, 209):SetText("Alerts and sounds")
+	W.Text(p.options, "GameFontNormalLarge", 44, 157):SetText("Alerts and sounds")
 	p.toggles = {}
 	for i, option in ipairs({
 		{ "alertSound", "Play a sound when a matching player or group joins the queue" },
 		{ "chatAlerts", "Write a line in chat when a matching player or group joins the queue" },
 		{ "uiSounds", "Play sounds in the PREA window" },
 		{ "minimap", "Show the minimap button (the red dot for alerts is on it)" },
-		{ "enemyList", "Show the enemy list in battlegrounds" },
 	}) do
-		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 230 + (i - 1) * 26, 460, function(on)
+		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 178 + (i - 1) * 26, 460, function(on)
 			PREADB[option[1]] = on
 			UI.minimap:SetShown(PREADB.minimap)
-			if option[1] == "enemyList" then ns.Enemies.Apply() end
 		end)
 	end
-	W.Button(p.options, "Preview", 380, 335, 90, 20, function() ns.Enemies.Toggle() end)
-	W.Text(p.options, "GameFontDisableSmall", 48, 368, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
+
+	W.Text(p.options, "GameFontNormalLarge", 44, 293):SetText("Enemy health bars")
+	local function EnemyOption(key, label, x, y, width)
+		p.toggles[key] = W.Check(p.options, label, x, y, width, function(on)
+			PREADB[key] = on
+			ns.Enemies.OnSetting()
+			UI.Update()
+		end)
+	end
+	EnemyOption("enemyList", "Show them in battlegrounds", 44, 314, 220)
+	EnemyOption("enemy10", "10 players", 64, 338, 90)
+	EnemyOption("enemy15", "15 players", 190, 338, 90)
+	W.Button(p.options, "Preview", 380, 316, 90, 20, ns.Enemies.Toggle)
+	W.Text(p.options, "GameFontDisableSmall", 48, 376, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
 		W.Text(p.about, "GameFontNormalLarge", 44, 352):SetText("Source code and feedback")
@@ -928,6 +938,8 @@ function UI.Update()
 		page.tabAbout:SetActive(settingsTab == "about")
 		page.tabOptions:SetActive(settingsTab == "settings")
 		for key, check in pairs(page.toggles) do check:SetChecked(PREADB[key]) end
+		page.toggles.enemy10:SetLocked(not PREADB.enemyList)
+		page.toggles.enemy15:SetLocked(not PREADB.enemyList)
 		for key, check in pairs(page.scales) do check:SetChecked(PREADB.scale == key) end
 	elseif UI.page == "soloForm" then
 		local class, spec, role = ns.GetPlayerSpec()

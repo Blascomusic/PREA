@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7-beta
+
+- Enemy list: each player is now a health bar in class colour, with the flag next to the name of the carrier. Bright bars are players your team sees now, dark ones show the last known health.
+- `/preaen` shows or hides it (it replaces `/preabg`). Settings let you choose 10 and 15-player battlegrounds. It never shows in Alterac Valley.
+
 ## 0.6.1-beta
 
 - Narrower enemy list. The flag takes the place of the class icon.

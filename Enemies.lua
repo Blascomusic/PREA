@@ -1,24 +1,27 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2026 Blasco
--- Battleground tools: the enemy team in a small window. A click targets the player.
+-- Battleground tools: the enemy team in a small window, with health bars. A click targets the player.
 local _, ns = ...
 local W = ns.W
 local Enemies = {}
 ns.Enemies = Enemies
 
-local WIDTH, ROW_HEIGHT, TOP = 140, 16, 22
-local MAX_ROWS, PER_COLUMN = 40, 20 -- 40 players in Alterac Valley
+local WIDTH, ROW_HEIGHT, TOP = 142, 18, 22
+local MAX_ROWS = 15 -- not for Alterac Valley: 40 players are too many
+local SEEN, FORGET = 2, 30 -- seconds: the bar gets darker, then full again
 local frame
-local inside, preview, closed = false, false, false
+local inside, preview = false, false
+local size -- 10 or 15 players, nil when this battleground has no list
+local choice -- what the player asked for in this battleground, over the settings
 local roster = {}  -- who the scoreboard shows: { name, class }, sorted
 local current = {} -- the same, by name
-local levels = {}  -- name -> level, once seen
+local seen = {}    -- name -> when we last saw this player
+local rowOf = {}   -- name -> row
 local carriers = {}
 local pending = false -- something must wait for the end of the fight
 
-local function Readable(value)
-	return value ~= nil and not (issecretvalue and issecretvalue(value))
-end
+local function Secret(value) return issecretvalue and issecretvalue(value) or false end
+local function Readable(value) return not Secret(value) and value ~= nil end
 
 local function NameOf(unit)
 	local name, surname = UnitName(unit)
@@ -39,23 +42,37 @@ end
 -- Drawing. Rows are secure buttons: the game forbids addons to show, hide, move
 -- or reassign them during a fight, so each one keeps its player until it ends.
 ----------------------------------------------------------------------
+local function PaintName(row)
+	local items = { { row.enemy.name, 1, 1, 1, gap = 3, keep = row.carrier and 14 or 0 } }
+	if row.carrier then items[2] = { file = "Interface\\WorldStateFrame\\" .. ns.enemyFlag } end
+	row.text:Set(items, 14)
+end
+
 local function Paint()
 	if not frame:IsShown() then return end
-	local target = NameOf("target")
-	for _, row in ipairs(frame.rows) do
-		local enemy = row.enemy
-		if enemy then
-			local key = ns.NameKey(enemy.name)
-			local r, g, b = W.ClassColor(enemy.class)
-			-- A bracket with a single level needs no look at the player.
-			local level = levels[key] or ns.Level() >= 60 and ns.enemyMap ~= "V" and 60
-			row.text:Set({ { enemy.name, r, g, b, gap = 4, keep = 17 }, { level and tostring(level) or "?", 0.6, 0.6, 0.6 } })
-			row.class:Set(carriers[key] and {} or { { icon = enemy.class } }, 13) -- the flag takes its place
-			row.flag:SetShown(carriers[key] or false)
-			row.target:SetShown(target == key)
-			row:SetAlpha((preview or current[key]) and 1 or 0.35) -- faded: left during the fight
+	local target, now = NameOf("target"), GetTime()
+	for key, row in pairs(rowOf) do
+		local age = preview and 0 or now - (seen[key] or -FORGET)
+		if age >= FORGET then row.bar:SetValue(1) end
+		local r, g, b = W.ClassColor(row.enemy.class)
+		local light = age < SEEN and 0.85 or 0.4
+		row.bar:SetStatusBarColor(r * light, g * light, b * light)
+		row.back:SetColorTexture(r * 0.15, g * 0.15, b * 0.15, 1)
+		row.target:SetShown(target == key)
+		row:SetAlpha((preview or current[key]) and 1 or 0.35) -- left during the fight
+		local carrier = carriers[key] or false
+		if carrier ~= row.carrier then
+			row.carrier = carrier
+			PaintName(row)
 		end
 	end
+end
+
+local function Wanted()
+	if preview then return true end
+	if not inside or not size then return false end
+	if choice ~= nil then return choice end
+	return PREADB.enemyList and PREADB["enemy" .. size]
 end
 
 local function Apply()
@@ -65,19 +82,25 @@ local function Apply()
 		return
 	end
 	pending = false
-	local show = preview or inside and not closed and PREADB.enemyList
 	local count = math.min(#roster, MAX_ROWS)
+	wipe(rowOf)
 	for i, row in ipairs(frame.rows) do
 		local enemy = roster[i]
 		row.enemy = enemy
 		row:SetAttribute("macrotext1", enemy and not preview and "/targetexact " .. enemy.name or nil)
 		row:SetShown(enemy ~= nil)
+		if enemy then
+			rowOf[ns.NameKey(enemy.name)] = row
+			row.carrier = carriers[ns.NameKey(enemy.name)] or false
+			row.class:Set({ { icon = enemy.class } }, 14)
+			row.bar:SetValue(enemy.health or 1) -- the next look, a moment later, gives the real one
+			PaintName(row)
+		end
 	end
-	local columns = math.max(1, math.ceil(count / PER_COLUMN))
-	frame:SetSize(columns * WIDTH + 8, TOP + math.max(1, math.min(count, PER_COLUMN)) * ROW_HEIGHT + 5)
+	frame:SetSize(WIDTH + 8, TOP + math.max(1, count) * ROW_HEIGHT + 5)
 	frame.title:SetText(("Enemies (%d)"):format(count))
 	frame.empty:SetShown(count == 0)
-	frame:SetShown(show and true or false)
+	frame:SetShown(Wanted() and true or false)
 	Paint()
 end
 
@@ -109,17 +132,30 @@ local function ReadScores()
 	if changed then Apply() end
 end
 
+-- Health is a secret value during a match: an addon may display it in a bar, but not read it.
 local function Look(unit)
 	local key = NameOf(unit)
 	if not key or not current[key] then return end
-	local level = UnitLevel(unit)
-	if Readable(level) and level > 0 then levels[key] = level end
+	local row = rowOf[key]
+	local visible = UnitIsVisible(unit)
+	if row and Readable(visible) and visible then
+		local dead = UnitIsDeadOrGhost(unit)
+		if Readable(dead) and dead then
+			row.bar:SetValue(0)
+			seen[key] = GetTime()
+		else
+			local ok, health = pcall(UnitHealthPercent, unit, true)
+			if ok and (Secret(health) or health ~= nil) then
+				row.bar:SetValue(health)
+				seen[key] = GetTime()
+			end
+		end
+	end
 	return key
 end
 
--- Levels come from the enemies that someone of the team sees or targets.
+-- Only enemies that someone of the team sees or targets have a health we can show.
 local function Scan()
-	Look("target") Look("mouseover")
 	for i = 1, GetNumGroupMembers() do Look("raid" .. i .. "target") end
 	for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
 		local unit = plate.namePlateUnitToken
@@ -131,35 +167,41 @@ local function Scan()
 		local key = Look("arena" .. i)
 		if key then carriers[key] = true end
 	end
+	Look("mouseover") Look("target")
 	Paint()
 end
 
-local ticks = 0
+local ticks, running = 0, false
 local function Tick()
-	if not inside then return end
-	C_Timer.After(1, Tick)
+	running = inside and size ~= nil
+	if not running then return end
+	C_Timer.After(0.25, Tick)
 	ticks = ticks + 1
-	if ticks % 5 == 1 then RequestBattlefieldScoreData() end
-	Scan()
+	if ticks % 20 == 1 then RequestBattlefieldScoreData() end
+	if frame:IsShown() then Scan() end
 end
 
 local MATCH_EVENTS = { "UPDATE_BATTLEFIELD_SCORE", "PLAYER_TARGET_CHANGED", "ARENA_OPPONENT_UPDATE" }
 
 function Enemies.CheckZone()
-	local _, kind, _, _, _, _, _, map = GetInstanceInfo()
+	local _, kind, _, _, players, _, _, map = GetInstanceInfo()
 	local now = kind == "pvp"
 	if now == inside then return end
-	inside, preview, closed = now, false, false
+	inside, preview, choice, size = now, false, nil, nil
 	roster, current = {}, {}
-	wipe(levels)
+	wipe(seen)
 	wipe(carriers)
-	ns.enemyMap = nil
-	for _, bg in ipairs(ns.BGS) do if bg.maps[map] then ns.enemyMap = bg.key end end
+	if inside then
+		for _, bg in ipairs(ns.BGS) do
+			if bg.maps[map] then players = bg.key == "V" and 40 or bg.max end
+		end
+		size = players <= 10 and 10 or players <= 15 and 15 or nil
+	end
 	for _, event in ipairs(MATCH_EVENTS) do
-		if inside then frame:RegisterEvent(event) else frame:UnregisterEvent(event) end
+		if size then frame:RegisterEvent(event) else frame:UnregisterEvent(event) end
 	end
 	Apply()
-	if inside then
+	if size and not running then
 		ticks = 0
 		Tick()
 	end
@@ -168,8 +210,8 @@ end
 ----------------------------------------------------------------------
 -- Window
 ----------------------------------------------------------------------
-local EXAMPLE = { { "Aldren Brightshield", "b" }, { "Mirelle Dawnfield", "e" }, { "Torvin Stonebeard", "a" }, { "Kessa Nightwhisper", "d" }, { "Oswin Frostvale", "g" },
-	{ "Lyra Moonbrook", "i" }, { "Garrick Ashdown", "h" }, { "Nessa Longbow", "c" }, { "Brom Ironfist", "a" }, { "Elowen Starleaf", "i" } }
+local EXAMPLE = { { "Aldren Brightshield", "b", 1 }, { "Mirelle Dawnfield", "e", 0.35 }, { "Torvin Stonebeard", "a", 0.8 }, { "Kessa Nightwhisper", "d", 0.55 },
+	{ "Oswin Frostvale", "g", 0.2 }, { "Lyra Moonbrook", "i", 0.7 }, { "Garrick Ashdown", "h", 0 }, { "Nessa Longbow", "c", 1 }, { "Brom Ironfist", "a", 0.45 }, { "Elowen Starleaf", "i", 0.9 } }
 
 -- In a battleground: shows or hides the list. Elsewhere: an example, to choose its place.
 function Enemies.Toggle()
@@ -178,22 +220,30 @@ function Enemies.Toggle()
 		return
 	end
 	if inside then
-		closed = frame:IsShown()
-		if not closed then PREADB.enemyList = true end
+		if not size then
+			ns.Print("There is no enemy list in Alterac Valley.")
+			return
+		end
+		choice = not frame:IsShown()
 	else
 		preview = not preview
 		roster = {}
 		wipe(carriers)
 		if preview then
-			for i, example in ipairs(EXAMPLE) do roster[i] = { name = example[1], class = example[2] } end
+			for i, example in ipairs(EXAMPLE) do roster[i] = { name = example[1], class = example[2], health = example[3] } end
 			carriers[ns.NameKey(EXAMPLE[6][1])] = true
 		end
 	end
 	Apply()
-	ns.Refresh()
 end
 
-function Enemies.Apply() Apply() end
+-- A setting changed
+function Enemies.OnSetting()
+	choice = nil
+	Apply()
+end
+
+ns.enemyFlag = "HordeFlag"
 
 function Enemies.Init()
 	frame = CreateFrame("Frame", "PREAEnemies", UIParent, "BackdropTemplate")
@@ -227,20 +277,31 @@ function Enemies.Init()
 	for i = 1, MAX_ROWS do
 		local row = CreateFrame("Button", "PREAEnemy" .. i, frame, "SecureActionButtonTemplate")
 		frame.rows[i] = row
-		row:SetPoint("TOPLEFT", 4 + math.floor((i - 1) / PER_COLUMN) * WIDTH, -(TOP + (i - 1) % PER_COLUMN * ROW_HEIGHT))
+		row:SetPoint("TOPLEFT", 4, -(TOP + (i - 1) * ROW_HEIGHT))
 		row:SetSize(WIDTH, ROW_HEIGHT)
 		row:RegisterForClicks("LeftButtonUp")
 		row:SetAttribute("useOnKeyDown", false)
 		row:SetAttribute("type1", "macro")
-		row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-		row:GetHighlightTexture():SetBlendMode("ADD")
-		row.target = row:CreateTexture(nil, "BACKGROUND")
-		row.target:SetAllPoints(row)
-		row.target:SetColorTexture(1, 0.82, 0, 0.25)
-		row.text = W.Strip(row, "GameFontHighlightSmall", 19, ROW_HEIGHT / 2, WIDTH - 20)
-		row.class = W.Strip(row, "GameFontHighlightSmall", 3, ROW_HEIGHT / 2, 14)
-		row.flag = W.Texture(row, "OVERLAY", "Interface\\WorldStateFrame\\AllianceFlag", 1, 0, 16, 16)
-		row.flag:Hide()
+		row.class = W.Strip(row, "GameFontHighlightSmall", 1, ROW_HEIGHT / 2, 16)
+		row.target = W.Texture(row, "BACKGROUND", nil, 17, 0, WIDTH - 17, ROW_HEIGHT) -- a golden edge around the bar
+		row.target:SetColorTexture(1, 0.82, 0, 1)
+		row.target:Hide()
+		local bar = CreateFrame("StatusBar", nil, row)
+		row.bar = bar
+		bar:SetPoint("TOPLEFT", 18, -1)
+		bar:SetSize(WIDTH - 19, ROW_HEIGHT - 2)
+		bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+		bar:SetMinMaxValues(0, 1)
+		bar:SetValue(1)
+		row.back = bar:CreateTexture(nil, "BACKGROUND")
+		row.back:SetAllPoints(bar)
+		row.text = W.Strip(bar, "GameFontHighlightSmallOutline", 4, ROW_HEIGHT / 2 - 1, WIDTH - 25)
+		local glow = bar:CreateTexture(nil, "OVERLAY")
+		glow:SetAllPoints(bar)
+		glow:SetColorTexture(1, 1, 1, 0.15)
+		glow:Hide()
+		row:SetScript("OnEnter", function() glow:Show() end)
+		row:SetScript("OnLeave", function() glow:Hide() end)
 		row:Hide()
 	end
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -248,8 +309,7 @@ function Enemies.Init()
 	frame:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_ENTERING_WORLD" then
 			-- An enemy carries the flag of our own faction.
-			local flag = UnitFactionGroup("player") == "Alliance" and "AllianceFlag" or "HordeFlag"
-			for _, row in ipairs(frame.rows) do row.flag:SetTexture("Interface\\WorldStateFrame\\" .. flag) end
+			ns.enemyFlag = UnitFactionGroup("player") == "Alliance" and "AllianceFlag" or "HordeFlag"
 			Enemies.CheckZone()
 		elseif event == "PLAYER_REGEN_ENABLED" then
 			if pending then Apply() end

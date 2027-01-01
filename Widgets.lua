@@ -29,7 +29,7 @@ local LEADER = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 
 -- One line of icons and texts, all centred on the same height.
 -- Real textures stay sharper than icons written inside a text.
--- Items: { icon = role key, class code, "star" or "leader" }, or { text, r, g, b }. "gap" is the space after it.
+-- Items: { icon = role key, class code, "star" or "leader" }, { file = texture }, or { text, r, g, b }. "gap" is the space after it.
 function W.Strip(parent, font, x, y, width, justify)
 	local strip = { icons = {}, texts = {} }
 	local function Icon(i)
@@ -50,12 +50,12 @@ function W.Strip(parent, font, x, y, width, justify)
 		local icons, texts, used, parts = 0, 0, 0, {}
 		for _, item in ipairs(items) do
 			local part, w
-			if item.icon then
+			if item.icon or item.file then
 				icons = icons + 1
 				part, w = Icon(icons), item.size or size
 				local data = ns.ROLE[item.icon] or ns.CLASS[item.icon]
 				local c = data and (data.coords or data.icon) or { 0, 256, 0, 256 }
-				part:SetTexture(ns.ROLE[item.icon] and ROLE_SHEET or data and CLASS_SHEET or item.icon == "star" and STAR or LEADER)
+				part:SetTexture(item.file or ns.ROLE[item.icon] and ROLE_SHEET or data and CLASS_SHEET or item.icon == "star" and STAR or LEADER)
 				part:SetTexCoord(c[1] / 256, c[2] / 256, c[3] / 256, c[4] / 256)
 				part:SetSize(w, w)
 			else
