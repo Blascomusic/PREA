@@ -16,6 +16,7 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 - Create a group: choose one or more battlegrounds, the size, how many tanks, healers and DPS you need, and the classes you want.
 - See players and groups of your own level bracket, then send a message, invite or ask for an invitation.
 - Choose the languages you speak, or those of your group.
+- Set the playstyle of your group: Learning, Relaxed, Competitive or Carry Offered. Blizzard's Group Finder shows it too.
 - Filter the lists by role, class, battleground and language.
 - The battleground of the week is highlighted.
 - Layers don't matter for PREA users: listings go straight from player to player.
@@ -35,7 +36,7 @@ Type `/prea` or click the minimap button. `/preafriends` opens your recent playe
 
 PREA has no server, no website tracking and no analytics. It only uses the game's own addon messages.
 
-- **While you are queued**, PREA sends this to other PREA users of your faction, by addon message: your character name (added by the game), class, spec, level, the languages you chose, roles or group needs, battlegrounds, and the comment and voice text you typed.
+- **While you are queued**, PREA sends this to other PREA users of your faction, by addon message: your character name (added by the game), class, spec, level, the languages you chose, roles or group needs, playstyle, battlegrounds, and the comment and voice text you typed.
 - **When you open the window or refresh**, PREA sends a short request to those users, so they send you their listings. It shows your character name. While PREA is open or you are queued, you are also a member of a hidden chat channel, so that PREA users can find each other.
 - Typed text uses the game's logged addon messages. PREA does not send it when your account is muted, and does not show other players' text when your chat is disabled.
 - **Do not type personal information** such as a private address or a password in the comment or voice fields. Every PREA user of your faction can read them.

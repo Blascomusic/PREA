@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.7.9 beta"
+ns.VERSION = "0.8 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -147,7 +147,7 @@ function ns.QueueGroup(form)
 	for _, class in ipairs(ns.CLASSES) do if form.want[class.code] then classes = classes .. class.code end end
 	local need = { T = form.need.T, H = form.need.H, D = form.need.D }
 	local class, spec = ns.GetPlayerSpec()
-	ns.active = { kind = "group", class = class.code, spec = spec, level = ns.Level(), lang = PREACharDB.lang,
+	ns.active = { kind = "group", class = class.code, spec = spec, level = ns.Level(), lang = PREACharDB.lang, playstyle = form.playstyle or 3,
 		bgs = bgs, count = ns.GroupCount(), size = form.size,
 		need = need, have = ns.CountRoles(need), classes = classes,
 		voice = form.voice, voiceText = form.voice and form.voiceText or "", comment = form.comment }

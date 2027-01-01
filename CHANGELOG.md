@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8-beta
+
+- Choose the playstyle of your group: Learning, Relaxed, Competitive or Carry Offered. It is used in Blizzard's Group Finder and shown to PREA users.
+
 ## 0.7.9-beta
 
 - Simpler first page: the logo and two buttons.

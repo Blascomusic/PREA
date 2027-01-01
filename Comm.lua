@@ -74,7 +74,8 @@ function Comm.Encode(l)
 		return table.concat({ "S", VERSION, nonce, l.class, l.spec, l.roles, l.level, l.bgs, l.lang, text }, "~")
 	end
 	return table.concat({ "G", VERSION, nonce, l.class, l.spec, l.level, l.bgs, l.count, l.size,
-		ns.PackRoles(l.need, l.have), l.classes, l.voice and "1" or "0", l.lang, text }, "~")
+		-- The playstyle follows the languages ("enfr_2"): older versions skip what they don't know there.
+		ns.PackRoles(l.need, l.have), l.classes, l.voice and "1" or "0", l.lang .. (l.playstyle and "_" .. l.playstyle or ""), text }, "~")
 end
 
 function Comm.EncodeText(l)
@@ -114,7 +115,7 @@ function Comm.Decode(text)
 	elseif f[1] == "G" and #f == 14 then
 		local l = { kind = "group", class = f[4], spec = Int(f[5], 0, 3), level = Int(f[6], 1, 99),
 			bgs = Keys(f[7], IsBG), count = Int(f[8], 1, 40), size = Int(f[9], 2, 15),
-			classes = Keys(f[11], IsClass), voice = f[12] == "1", lang = ns.Languages(f[13]), voiceText = "", comment = "" }
+			classes = Keys(f[11], IsClass), voice = f[12] == "1", lang = ns.Languages(f[13]), playstyle = Int(f[13]:match("_(%d)$"), 1, 4), voiceText = "", comment = "" }
 		l.need, l.have = ns.UnpackRoles(f[10])
 		if l.need and ns.CLASS[l.class] and l.spec and l.level and l.bgs ~= "" and l.count and l.size
 			and l.size <= ns.MaxSize(l.bgs) and l.count < l.size then
@@ -483,7 +484,7 @@ function Comm.ListOnBlizzard(bgs)
 		local _, _, role = ns.GetPlayerSpec()
 		C_LFGListRoles.SetRoles({ tank = role == "T", healer = role == "H", dps = role == "D" })
 	end
-	local data = { activityIDs = activities, generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.FunSerious }
+	local data = { activityIDs = activities, generalPlaystyle = ns.active.playstyle }
 	PREACharDB.blizzardListed = true
 	UseClick()
 	if exists then

@@ -190,6 +190,11 @@ local function FlipSpoken(key)
 	form.lang = out[1] and table.concat(out) or "en"
 end
 
+-- The game's own words, in its language: Learning, Relaxed, Competitive, Carry Offered
+local function Playstyle(value)
+	return value and GetGeneralPlaystyleString and GetGeneralPlaystyleString(value) or ""
+end
+
 local function LanguageDropdown(p, x, y, w)
 	return W.Dropdown(p, x, y, w, function()
 		local items = {}
@@ -323,6 +328,12 @@ local function CreateGroupForm()
 	W.Text(p, "GameFontNormalMed3", 64, 334):SetText("Comment")
 	p.comment = W.Edit(p, "Start time, strategy, requirements...", 160, 329, WIDTH - 214, 120, function(text) form.group.comment = text end)
 	p.blizzard = W.Check(p, "Also list my group in Blizzard's Group Finder", 38, 362, 400, function(on) form.group.blizzard = on end)
+	W.Text(p, "GameFontNormal", 336, 366):SetText("Playstyle")
+	p.playstyle = W.Dropdown(p, 400, 357, 146, function()
+		local items = {}
+		for value = 1, 4 do items[value] = { value = value, text = Playstyle(value) } end
+		return items
+	end, function(value) return form.group.playstyle == value end, function(value) form.group.playstyle = value end, function() return Playstyle(form.group.playstyle) end)
 	W.Tooltip(p.blizzard, function(_, tip)
 		tip:AddLine("Blizzard's Group Finder")
 		tip:AddLine("Players without PREA can find you too. Your comment and the roles you want are only visible in PREA.", 1, 1, 1, true)
@@ -503,8 +514,11 @@ local function FillRow(row, l, mode)
 	local bgs = l.own and { { "Your Listing", 0.25, 0.75, 0.25, gap = 7 } } or {}
 	local room = (group and 1 or 2) - #bgs
 	row.bgs:Set(l.other and { { l.other, 0.4, 0.73, 1 } } or AddBGs(bgs, l.bgs, #l.bgs <= room, 0.4, 0.73, 1))
-	local style = l.playstyle and GetGeneralPlaystyleString and GetGeneralPlaystyleString(l.playstyle) or ""
-	if style ~= "" then
+	local style = Playstyle(l.playstyle)
+	if style ~= "" and not l.blizzard then -- the comment from Blizzard's finder is protected text
+		row.comment:SetText("|cff19ff19" .. style .. "|r  " .. l.comment)
+		row.comment:SetTextColor(0.5, 0.5, 0.5)
+	elseif style ~= "" then
 		row.comment:SetText(style)
 		row.comment:SetTextColor(0.1, 1, 0.1)
 	else
@@ -1052,6 +1066,7 @@ function UI.Update()
 			end
 		end
 		page.size:Update()
+		page.playstyle:Update()
 		page.lang:Update()
 		local need = form.group.need
 		-- A smaller group size takes away DPS first.
@@ -1138,6 +1153,7 @@ function UI.Init()
 	form = PREACharDB
 	form.solo = form.solo or { bgs = {}, comment = "" }
 	form.group = form.group or { bgs = { [ns.weekly] = true }, size = ns.BG[ns.weekly].max, want = {}, voice = false, voiceText = "", comment = "" }
+	form.group.playstyle = form.group.playstyle or 3 -- Competitive
 	form.filters = form.filters or { roles = {}, classes = {}, bgs = {}, langs = {} }
 	form.lang = ns.Languages(form.lang or "") or "en"
 	local group = form.group
