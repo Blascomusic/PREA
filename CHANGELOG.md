@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.6-beta
+
+- Settings: choose the alert sound among ten sounds of the game. A click plays it.
+
 ## 0.7.5-beta
 
 - Settings: a slider for the size of the enemy window, up to twice as big.

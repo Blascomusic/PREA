@@ -901,9 +901,9 @@ local function CreateSettings()
 	W.Text(p.options, "GameFontNormalLarge", 44, 137):SetText("Alerts and sounds")
 	p.toggles = {}
 	for i, option in ipairs({
-		{ "alertSound", "Play a sound when a matching player or group joins the queue" },
-		{ "chatAlerts", "Write a line in chat when a matching player or group joins the queue" },
-		{ "uiSounds", "Play sounds in the PREA window" },
+		{ "alertSound", "Sound when a matching player or group joins" },
+		{ "chatAlerts", "Chat line when a matching player or group joins" },
+		{ "uiSounds", "Window sounds: clicks, tabs, opening and closing" },
 		{ "minimap", "Show the minimap button (the red dot for alerts is on it)" },
 	}) do
 		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 156 + (i - 1) * 23, 460, function(on)
@@ -911,6 +911,21 @@ local function CreateSettings()
 			UI.minimap:SetShown(PREADB.minimap)
 		end)
 	end
+
+	p.tone = W.Dropdown(p.options, 400, 152, 146, function()
+		local items = {}
+		for _, tone in ipairs(ns.TONES) do
+			if SOUNDKIT[tone[1]] then items[#items + 1] = { value = tone[1], text = tone[2] } end
+		end
+		return items
+	end, function(key) return PREADB.alertTone == key end, function(key)
+		PREADB.alertTone = key
+		ns.PlayAlert()
+	end, function()
+		for _, tone in ipairs(ns.TONES) do if tone[1] == PREADB.alertTone then return tone[2] end end
+		return ns.TONES[1][2]
+	end, true)
+	p.tone.silent = true -- only the chosen sound is heard
 
 	W.Text(p.options, "GameFontNormalLarge", 44, 271):SetText("Enemy health bars")
 	local function EnemyOption(key, label, x, y, width)
@@ -1141,6 +1156,7 @@ function UI.Init()
 	pages.soloForm.comment:SetText(form.solo.comment)
 	pages.groupForm.comment:SetText(form.group.comment)
 	pages.settings.priority:SetText(PREADB.priorityText)
+	pages.settings.tone:Update()
 	pages.settings.enemySize:SetValue(PREADB.enemySize)
 	pages.groupForm.voiceText:SetText(form.group.voiceText)
 	CreateMinimapButton()

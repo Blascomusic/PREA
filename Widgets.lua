@@ -320,7 +320,7 @@ function W.Box(parent, title, x, y, w, h)
 	return box
 end
 
--- Drop-down. items: { {value=, text=}, ... }. With several choices (multi), the menu stays open.
+-- Drop-down. items: { {value=, text=}, ... }. With "multi", the menu stays open after a choice.
 function W.Dropdown(parent, x, y, w, getItems, isSelected, onSelect, getText, multi)
 	local d = CreateFrame("Button", nil, parent)
 	d:SetPoint("TOPLEFT", x, -y)
@@ -369,7 +369,7 @@ function W.Dropdown(parent, x, y, w, getItems, isSelected, onSelect, getText, mu
 		row.mark = W.Texture(row, "OVERLAY", "Interface\\Buttons\\UI-CheckBox-Check", 0, 0, 17, 17)
 		row.text = W.Text(row, "GameFontHighlightSmall", 19, 3, w - 45)
 		row:SetScript("OnClick", function(self)
-			W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+			if not d.silent then W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) end
 			onSelect(self.item.value)
 			if not multi then catcher:Hide() end
 			d:Update()

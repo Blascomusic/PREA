@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.7.5 beta"
+ns.VERSION = "0.7.6 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -199,6 +199,16 @@ end
 -- Alerts: a red dot on the minimap button, a chat line and a sound
 ----------------------------------------------------------------------
 local SOUND_GAP = 30
+
+-- The sounds to choose from, all from the game, the discreet ones first
+ns.TONES = {
+	{ "MAP_PING", "Map ping" }, { "TELL_MESSAGE", "Whisper" }, { "UI_BNET_TOAST", "Friend online" },
+	{ "IG_PLAYER_INVITE", "Group invite" }, { "AUCTION_WINDOW_OPEN", "Auction house" }, { "IG_QUEST_LIST_COMPLETE", "Quest complete" },
+	{ "IG_PVP_UPDATE", "PvP update" }, { "READY_CHECK", "Ready check" }, { "ALARM_CLOCK_WARNING_3", "Alarm clock" }, { "RAID_WARNING", "Raid warning" },
+}
+
+function ns.PlayAlert() PlaySound(SOUNDKIT[PREADB.alertTone] or SOUNDKIT.MAP_PING) end
+
 local lastSound = -1000
 ns.alerted = {} -- names already announced during this queue
 ns.news = {}    -- names since the window was last open
@@ -230,7 +240,7 @@ function ns.OnArrival(l)
 	end
 	if PREADB.alertSound and GetTime() - lastSound >= SOUND_GAP then
 		lastSound = GetTime()
-		PlaySound(SOUNDKIT.MAP_PING)
+		ns.PlayAlert()
 	end
 end
 
@@ -430,7 +440,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 		PREADB = PREADB or {}
 		PREACharDB = PREACharDB or {}
 		PREACharDB.recent = PREACharDB.recent or {}
-		for key, value in pairs({ scale = "medium", alertSound = true, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, priorityText = "Focus {name}" }) do
+		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "MAP_PING", chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, priorityText = "Focus {name}" }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end
 		Comm.Init()
