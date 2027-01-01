@@ -475,9 +475,10 @@ function W.Floating(name, key, place, title, width, onClose)
 	local close = W.CloseButton(f, 20, onClose)
 	close:SetPoint("TOPRIGHT", -2, -2)
 
-	-- Size 1 is the normal window, 100 is twice as big. The top left corner stays where it is.
+	-- Size 1 is the normal window (or the one "smallest" gives), 100 is twice as big. The top left corner stays where it is.
 	function f:Resize()
-		local scale = 1 + (PREADB[key .. "Size"] - 1) / 99
+		local low = self.smallest and self.smallest() or 1
+		local scale = low + (2 - low) * (PREADB[key .. "Size"] - 1) / 99
 		local at = PREADB[key .. "Place"] or place
 		self:SetScale(scale)
 		self:ClearAllPoints()

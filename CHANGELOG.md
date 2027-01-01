@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2-beta
+
+- Enemy health bars: the health left or the health lost in percent, next to each name, or nothing (Settings, Battleground).
+- Timers: the smallest window is now drawn around icons of exactly 18 pixels; the slider goes from there to twice the normal size.
+
 ## 0.9.1-beta
 
 - Battleground timers: the icons of the bases are sharp and complete, at every window size.

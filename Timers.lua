@@ -6,7 +6,7 @@ local W = ns.W
 local Timers = {}
 ns.Timers = Timers
 
-local WIDTH, ROW_HEIGHT, TOP = 162, 20, 22
+local WIDTH, ROW_HEIGHT, TOP = 190, 20, 23
 local CELL = 18 -- the icons of the map are squares of 18 pixels, 14 in a row, in an image of 256 x 512
 local MAX_ROWS = 12
 local SCORE_WIDGET = 7467 -- the score bars at the top of the screen
@@ -215,7 +215,7 @@ local function Paint()
 	frame.win:SetText(text)
 	frame.win:SetTextColor(color[1], color[2], color[3])
 	frame.final:SetText(final and "Final score: " .. final or "")
-	local top = TOP + (game.attacksOnly and 16 or 30)
+	local top = TOP + (game.attacksOnly and 19 or 36)
 	for i = 1, count do
 		frame.rows[i]:ClearAllPoints()
 		frame.rows[i]:SetPoint("TOPLEFT", 5, -(top + (i - 1) * ROW_HEIGHT))
@@ -298,10 +298,15 @@ function Timers.Toggle()
 	Apply()
 end
 
+-- Screen pixels in one unit of a frame
+local function Pixels(of)
+	local _, height = GetPhysicalScreenSize()
+	return of:GetEffectiveScale() * height / 768
+end
+
 -- These icons are tiny: they are only sharp when each of their pixels covers a whole number of screen pixels.
 local function FitIcons()
-	local _, height = GetPhysicalScreenSize()
-	local pixels = frame:GetEffectiveScale() * height / 768 -- screen pixels in one unit
+	local pixels = Pixels(frame)
 	local size = math.max(1, math.floor((ROW_HEIGHT + 0.5) * pixels / CELL)) * CELL / pixels
 	for _, row in ipairs(frame.rows) do
 		row.icon:SetSize(size, size)
@@ -322,9 +327,11 @@ end
 
 function Timers.Init()
 	frame = W.Floating("PREATimers", "timer", { 190, -220 }, "Timers", WIDTH + 10, Timers.Toggle)
+	-- The smallest window is drawn around icons of exactly 18 pixels.
+	function frame.smallest() return math.min(1.5, 1 / Pixels(UIParent)) end
 	Timers.frame = frame
-	frame.win = W.Text(frame, "GameFontHighlightSmallOutline", 8, TOP, WIDTH - 6)
-	frame.final = W.Text(frame, "GameFontHighlightSmallOutline", 8, TOP + 13, WIDTH - 6)
+	frame.win = W.Text(frame, "GameFontHighlightOutline", 8, TOP, WIDTH - 6)
+	frame.final = W.Text(frame, "GameFontHighlightOutline", 8, TOP + 16, WIDTH - 6)
 	frame.rows = {}
 	for i = 1, MAX_ROWS do
 		local row = CreateFrame("Frame", nil, frame)
@@ -341,8 +348,8 @@ function Timers.Init()
 		local over = CreateFrame("Frame", nil, row) -- the texts stay above the bar
 		over:SetAllPoints(row)
 		over:SetFrameLevel(bar:GetFrameLevel() + 1)
-		row.text = W.Text(over, "GameFontHighlightSmallOutline", 25, 4, WIDTH - 58)
-		row.time = W.Text(over, "GameFontHighlightSmallOutline", WIDTH - 36, 4, 33, "RIGHT")
+		row.text = W.Text(over, "GameFontHighlightOutline", 25, 3, WIDTH - 64)
+		row.time = W.Text(over, "GameFontHighlightOutline", WIDTH - 41, 3, 38, "RIGHT")
 		row:Hide()
 	end
 	-- Without a background, only the texts and the icons are left.
@@ -350,16 +357,16 @@ function Timers.Init()
 		for _, row in ipairs(self.rows) do row.bar:SetAlpha(strength) end
 	end
 	frame:Fade()
-	FitIcons()
+	Timers.Resize()
 	frame:RegisterEvent("UI_SCALE_CHANGED")
 	frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	frame:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_ENTERING_WORLD" then
 			CheckZone()
-			FitIcons()
+			Timers.Resize()
 		elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
-			FitIcons()
+			Timers.Resize()
 		elseif game and not preview then
 			ReadBases()
 			Paint()

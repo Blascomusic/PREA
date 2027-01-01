@@ -7,10 +7,12 @@ local Enemies = {}
 ns.Enemies = Enemies
 
 local WIDTH, ROW_HEIGHT, TOP = 142, 18, 22
+local PERCENT = 36 -- added to the width when the health is also written
 local MAX_ROWS = 15 -- not for Alterac Valley: 40 players are too many
 local SEEN, FORGET = 2, 30 -- seconds: the bar gets darker, then full again
 local frame, menu
 local inside, preview = false, false
+local percent = "none" -- "left", "lost" or "none": what the window is drawn for
 local size -- 10 or 15 players, nil when this battleground has no list
 local choice -- what the player asked for in this battleground, over the settings
 local roster = {}  -- who the scoreboard shows: { name, class }, sorted
@@ -53,12 +55,27 @@ local function PaintName(row)
 	row.text:Set(items, 14)
 end
 
+-- The health of a player in numbers: what is left, or what is lost (below 0). It may be a secret value: only the game can write it then.
+local function WritePercent(row, value)
+	row.percent:SetFormattedText("%.0f%%", value)
+end
+
+-- The game turns the health into this number: -100 for a dead player, 0 for full health
+local lost = C_CurveUtil.CreateCurve()
+lost:SetType(Enum.LuaCurveType.Linear)
+lost:AddPoint(0, -100)
+lost:AddPoint(1, 0)
+
 local function Paint()
 	if not frame:IsShown() then return end
 	local target, now = NameOf("target"), GetTime()
 	for key, row in pairs(rowOf) do
 		local age = preview and 0 or now - (seen[key] or -FORGET)
-		if age >= FORGET then row.bar:SetValue(1) end
+		if age >= FORGET then
+			row.bar:SetValue(1)
+			row.percent:SetText("") -- unknown
+		end
+		row.percent:SetAlpha(age < SEEN and 1 or 0.5)
 		local r, g, b = W.ClassColor(row.enemy.class)
 		local light = age < SEEN and 0.85 or 0.4
 		row.bar:SetStatusBarColor(r * light, g * light, b * light)
@@ -113,6 +130,8 @@ local function Apply()
 	end
 	pending = false
 	if frame.size ~= PREADB.enemySize then frame:Resize() end
+	percent = PREADB.enemyPercent
+	local width = WIDTH + (percent ~= "none" and PERCENT or 0)
 	local count = math.min(#roster, MAX_ROWS)
 	wipe(rowOf)
 	menu:Hide()
@@ -122,15 +141,21 @@ local function Apply()
 		row.enemy = enemy
 		SetActions(row, enemy)
 		row:SetShown(enemy ~= nil)
+		row:SetWidth(width)
+		row.target:SetWidth(width - 17)
+		row.bar:SetWidth(width - 19)
+		row.percent:SetShown(percent ~= "none")
+		row.percent:SetText("")
 		if enemy then
 			rowOf[ns.NameKey(enemy.name)] = row
 			row.carrier = carriers[ns.NameKey(enemy.name)] or false
 			row.class:Set({ { icon = enemy.class } }, 14)
 			row.bar:SetValue(enemy.health or 1) -- the next look, a moment later, gives the real one
+			if enemy.health then WritePercent(row, 100 * (percent == "lost" and enemy.health - 1 or enemy.health)) end
 			PaintName(row)
 		end
 	end
-	frame:SetSize(WIDTH + 8, TOP + math.max(1, count) * ROW_HEIGHT + 5)
+	frame:SetSize(width + 8, TOP + math.max(1, count) * ROW_HEIGHT + 5)
 	frame.title:SetText(("Enemies (%d)"):format(count))
 	frame.empty:SetShown(count == 0)
 	frame:SetShown(Wanted() and true or false)
@@ -175,11 +200,15 @@ local function Look(unit)
 		local dead = UnitIsDeadOrGhost(unit)
 		if Readable(dead) and dead then
 			row.bar:SetValue(0)
+			WritePercent(row, percent == "lost" and -100 or 0)
 			seen[key] = GetTime()
 		else
 			local ok, health = pcall(UnitHealthPercent, unit, true)
 			if ok and (Secret(health) or health ~= nil) then
 				row.bar:SetValue(health)
+				if percent ~= "none" then
+					pcall(function() WritePercent(row, UnitHealthPercent(unit, true, percent == "lost" and lost or CurveConstants.ScaleTo100)) end)
+				end
 				seen[key] = GetTime()
 			end
 		end
@@ -371,6 +400,11 @@ function Enemies.Init()
 		row.back = bar:CreateTexture(nil, "BACKGROUND")
 		row.back:SetAllPoints(bar)
 		row.text = W.Strip(bar, "GameFontHighlightSmallOutline", 4, ROW_HEIGHT / 2 - 1, WIDTH - 25)
+		row.percent = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmallOutline")
+		row.percent:SetPoint("RIGHT", -3, 0)
+		row.percent:SetWidth(PERCENT)
+		row.percent:SetJustifyH("RIGHT")
+		row.percent:SetWordWrap(false)
 		local glow = bar:CreateTexture(nil, "OVERLAY")
 		glow:SetAllPoints(bar)
 		glow:SetColorTexture(1, 1, 1, 0.15)
