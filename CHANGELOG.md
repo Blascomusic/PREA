@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5-beta
+
+- First beta for everyone. Same addon as 0.9.9-beta, with a lower number to leave room for your feedback before 1.0. The versions below were test versions.
+
 ## 0.9.9-beta
 
 - Calls: "inc" and "safe" stay the same in every language. Only the names of the bases and of the flag carrier follow the language of the sent messages.
