@@ -4,34 +4,31 @@
 
 Your PvP premade companion for World of Warcraft: Forever.
 
-PREA connects PvP players and helps them build groups for Battlegrounds
+PREA connects PvP players and helps them build groups for Battlegrounds. PREA also gives quality of life tools during the battleground.
 
-Please note that this is coded with AI (Claude) I really wanted something to connect people and help them make PvP somewhat easier. 
+Please note that this is coded with the help of AI. I really wanted something to connect people and help them make PvP somewhat easier. 
 
 PREA comes from the french sentence "Petit raid entre amis" that means Small raid between friends. 
 
 ## Features
 
 - Queue solo: your class and talent spec are detected, you pick the roles your class can play and your battlegrounds.
-- Create a group: choose one or more battlegrounds, the size, how many tanks, healers and DPS you need, and the classes you want.
-- See players and groups of your own level bracket, then send a message, invite or ask for an invitation.
-- Choose the languages you speak, or those of your group.
-- Set the playstyle of your group: Learning, Relaxed, Competitive or Carry Offered. Blizzard's Group Finder shows it too.
-- Filter the lists by role, class, battleground and language.
-- The battleground of the week is highlighted.
-- Layers don't matter for PREA users: listings go straight from player to player.
-- Also shows players and groups from the PvP section of Blizzard's Group Finder, in every language. The game itself decides which ones it returns.
-- Optional: list your group in Blizzard's Group Finder too.
-- Recent players: keep in touch with the last 20 players you grouped with. Add them as friends, send a message or invite them again.
+- Create your group: choose the battlegrounds, the size of the party, the roles and the classes you want.
+- See players and parties of your own level bracket and connect with them
+- Filter it by language.
+- The battleground of the week is highlighted when active.
+- Also shows players and groups from the PvP section of Group Finder, in every language.
+- Optional: list your group in Group Finder too.
+- Recent players: keep in touch with the last 20 players you grouped with. Add them as friends and build a community! 
 - Enemy list in battlegrounds: a health bar in class colour for each player your team sees, with the health left in percent, and who carries your flag. Click a player to target them, or right click to set your focus or call the target in the battleground chat (raid leader and assistants).
-- Battleground timers: who holds each base, captures in progress, the flag, and who wins when (Arathi Basin and Darkspear Islands). Graveyards and towers under attack in Alterac Valley.
-- Missing buffs: before a battleground starts, the buffs you still miss among those the classes of your team can give.
-- Calls: one click tells the battleground chat "inc Farm" or "Farm safe", for each base and for your flag carrier. Nothing is sent without a click.
-- Alerts when a matching player or group joins the queue. Sounds can be turned off.
+- Battleground timers: who holds each base, captures in progress, the flag, and who wins when (Arathi Basin and Darkspear Islands). Graveyards and towers under attack + bosses health in Alterac Valley.
+- Missing buffs: in battleground lobby, the buffs you still miss among those the classes of your team can give.
+- Calls: one click tells the battleground chat what is under attack or when it's safe. Nothing is sent without a click.
+- Alerts when a matching player or group joins the queue. Can be turned off in the options.
 
 ## Install
 
-Put the addon in a folder named `PREA` inside the `Interface/AddOns` folder of World of Warcraft: Forever. You should get `Interface/AddOns/PREA/PREA.toc`.
+Put the addon in a folder named `PREA` inside the `Interface/AddOns` folder of World of Warcraft: Forever as any other addon! :).
 
 Type `/prea` or click the minimap button. Right-click that button for a menu. `/preafriends` opens your recent players, and `/preaen` shows or hides the enemy list, `/preatimer` the timers, `/preabuff` your missing buffs, `/preacalls` the call buttons. `/prea status` shows how many PREA users you can reach.
 
