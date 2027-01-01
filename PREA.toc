@@ -1,0 +1,43 @@
+## Interface: 16001
+## Title: PREA
+## Notes: Your all-in-one PvP companion. Find players or a group for premade battlegrounds (Warsong Gulch, Arathi Basin, Darkspear Islands, Alterac Valley).
+## Notes-frFR: Trouvez des joueurs ou un groupe pour vos premades de champs de bataille.
+## Notes-deDE: Findet Spieler oder eine Gruppe für Eure Schlachtfeld-Premades.
+## Notes-esES: Encuentra jugadores o un grupo para tus premades de campos de batalla.
+## Notes-esMX: Encuentra jugadores o un grupo para tus premades de campos de batalla.
+## Notes-itIT: Trova giocatori o un gruppo per i tuoi premade nei campi di battaglia.
+## Notes-ptBR: Encontre jogadores ou um grupo para seus premades de campos de batalha.
+## Notes-ruRU: Поиск игроков и групп для полей боя.
+## Notes-koKR: 전장을 함께할 플레이어나 파티를 찾아보세요.
+## Notes-zhCN: 寻找玩家或队伍，一起进入战场。
+## Notes-zhTW: 尋找玩家或隊伍，一起進入戰場。
+## Author: Blasco
+## Category-enUS: PvP
+## X-Website: https://github.com/Blascomusic/PREA
+## X-License: GPL-3.0-only
+## Version: 0.5-beta
+## IconTexture: Interface\Icons\INV_BannerPVP_01
+## SavedVariables: PREADB
+## SavedVariablesPerCharacter: PREACharDB
+## AddonCompartmentFunc: PREA_OnCompartmentClick
+
+Locale.lua
+Locale\frFR.lua
+Locale\esES.lua
+Locale\itIT.lua
+Locale\ptBR.lua
+Locale\deDE.lua
+Locale\ruRU.lua
+Locale\koKR.lua
+Locale\zhCN.lua
+Locale\zhTW.lua
+Data.lua
+Comm.lua
+Core.lua
+Recent.lua
+Widgets.lua
+UI.lua
+Enemies.lua
+Timers.lua
+Buffs.lua
+Calls.lua
