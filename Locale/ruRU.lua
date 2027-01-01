@@ -169,6 +169,7 @@ ns.Translate("ruRU", {
 	["Show or hide the battleground calls."] = "Показать или скрыть сигналы поля боя.",
 	["Show how many PREA users you can reach."] = "Сколько пользователей PREA доступно.",
 	["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."] = "Свободный открытый код (GPL v3). Не связан с Blizzard Entertainment и не одобрен ею.",
+	["List these commands in the chat."] = "Показать эти команды в чате.",
 	["Window size"] = "Размер окна",
 	["Alerts and sounds"] = "Оповещения и звуки",
 	["Sound when a matching player or group joins"] = "Звук, когда появляется подходящий игрок или группа",

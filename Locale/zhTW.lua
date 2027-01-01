@@ -169,6 +169,7 @@ ns.Translate("zhTW", {
 	["Show or hide the battleground calls."] = "顯示或隱藏戰場通報。",
 	["Show how many PREA users you can reach."] = "顯示可以聯絡到多少 PREA 使用者。",
 	["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."] = "自由開源（GPL v3）。與 Blizzard Entertainment 無關，也未獲其認可。",
+	["List these commands in the chat."] = "在聊天視窗中列出這些命令。",
 	["Window size"] = "視窗大小",
 	["Alerts and sounds"] = "提醒與聲音",
 	["Sound when a matching player or group joins"] = "有合適的玩家或隊伍加入時播放聲音",

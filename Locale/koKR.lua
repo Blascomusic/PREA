@@ -169,6 +169,7 @@ ns.Translate("koKR", {
 	["Show or hide the battleground calls."] = "전장 알림 창을 켜거나 끕니다.",
 	["Show how many PREA users you can reach."] = "연결 가능한 PREA 사용자 수를 표시합니다.",
 	["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."] = "무료 오픈 소스(GPL v3). Blizzard Entertainment와 제휴하거나 승인받지 않았습니다.",
+	["List these commands in the chat."] = "이 명령어들을 대화창에 표시합니다.",
 	["Window size"] = "창 크기",
 	["Alerts and sounds"] = "알림 및 소리",
 	["Sound when a matching player or group joins"] = "맞는 플레이어나 파티가 등록되면 소리 재생",

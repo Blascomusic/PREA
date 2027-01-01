@@ -478,6 +478,27 @@ events:SetScript("OnEvent", function(_, event, ...)
 	end
 end)
 
+-- Shown in the About tab and by /preacommands
+ns.COMMANDS = {
+	{ "/prea", L["Open or close the addon."] },
+	{ "/preafriends", L["Open your recent players."] },
+	{ "/preaen", L["Show or hide the enemy health bars in a battleground."] },
+	{ "/preatimer", L["Show or hide the battleground timers."] },
+	{ "/preabuff", L["Show or hide the buffs you miss before a battleground."] },
+	{ "/preacalls", L["Show or hide the battleground calls."] },
+	{ "/prea status", L["Show how many PREA users you can reach."] },
+	{ "/preacommands", L["List these commands in the chat."] },
+}
+
+function ns.CommandText(command)
+	return "|cffffd100" .. command[1] .. "|r - " .. command[2]
+end
+
+SLASH_PREACOMMANDS1, SLASH_PREACOMMANDS2 = "/preacommands", "/preacommand"
+SlashCmdList.PREACOMMANDS = function()
+	ns.Print(L["Commands"])
+	for _, command in ipairs(ns.COMMANDS) do print(ns.CommandText(command)) end
+end
 SLASH_PREA1 = "/prea"
 SlashCmdList.PREA = function(text)
 	if (text or ""):lower():match("^%s*status%s*$") then Comm.PrintStatus() else ns.UI.Toggle() end

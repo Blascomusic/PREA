@@ -169,6 +169,7 @@ ns.Translate("itIT", {
 	["Show or hide the battleground calls."] = "Mostra o nascondi le chiamate dei campi di battaglia.",
 	["Show how many PREA users you can reach."] = "Mostra quanti utenti PREA puoi raggiungere.",
 	["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."] = "Libero e open source (GPL v3). Non affiliato a Blizzard Entertainment né approvato da essa.",
+	["List these commands in the chat."] = "Elenca questi comandi nella chat.",
 	["Window size"] = "Dimensione della finestra",
 	["Alerts and sounds"] = "Avvisi e suoni",
 	["Sound when a matching player or group joins"] = "Suono quando arriva un giocatore o un gruppo adatto",

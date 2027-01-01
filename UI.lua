@@ -873,16 +873,13 @@ local ABOUT = {
 	{ "GameFontHighlight", L["Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together."] },
 	{ "GameFontHighlight", L["PREA is open source and all your feedback to make it better is appreciated!"] },
 	{ "GameFontHighlight", L["The addon will be in constant improvement, bringing significant features to make community PvP a thing again."] },
-	{ "GameFontNormalLarge", L["Commands"], 9 },
-	{ "GameFontHighlight", "|cffffd100/prea|r - " .. L["Open or close the addon."] },
-	{ "GameFontHighlight", "|cffffd100/preafriends|r - " .. L["Open your recent players."], 1 },
-	{ "GameFontHighlight", "|cffffd100/preaen|r - " .. L["Show or hide the enemy health bars in a battleground."], 1 },
-	{ "GameFontHighlight", "|cffffd100/preatimer|r - " .. L["Show or hide the battleground timers."], 1 },
-	{ "GameFontHighlight", "|cffffd100/preabuff|r - " .. L["Show or hide the buffs you miss before a battleground."], 1 },
-	{ "GameFontHighlight", "|cffffd100/preacalls|r - " .. L["Show or hide the battleground calls."], 1 },
-	{ "GameFontHighlight", "|cffffd100/prea status|r - " .. L["Show how many PREA users you can reach."], 1 },
-	{ "GameFontDisableSmall", L["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."], 5 },
+	{ "GameFontNormalLarge", L["Commands"], 6 },
 }
+
+for i, command in ipairs(ns.COMMANDS) do
+	ABOUT[#ABOUT + 1] = { "GameFontHighlight", ns.CommandText(command), i > 1 and 1 or nil }
+end
+ABOUT[#ABOUT + 1] = { "GameFontDisableSmall", L["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."], 3 }
 
 local settingsTab = "settings"
 
@@ -892,13 +889,13 @@ local function CreateSettings()
 	p.about:SetAllPoints(p)
 	local above, lines = nil, {}
 	for _, line in ipairs(ABOUT) do
-		local text = W.Text(p.about, line[1], 44, 86, WIDTH - 118)
+		local text = W.Text(p.about, line[1], 44, 80, WIDTH - 118)
 		text:SetWordWrap(true)
 		text:SetSpacing(3)
 		text:SetText(line[2])
 		if above then
 			text:ClearAllPoints()
-			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 5))
+			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 3))
 		end
 		above = text
 		lines[#lines + 1] = text
@@ -909,9 +906,9 @@ local function CreateSettings()
 			local height = 0
 			for i, text in ipairs(lines) do
 				text:SetTextScale(step / 20)
-				height = height + text:GetStringHeight() + (i > 1 and (ABOUT[i][3] or 5) or 0)
+				height = height + text:GetStringHeight() + (i > 1 and (ABOUT[i][3] or 3) or 0)
 			end
-			if height <= 258 then break end
+			if height <= 270 then break end
 		end
 	end)
 
