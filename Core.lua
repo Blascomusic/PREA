@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.7.6 beta"
+ns.VERSION = "0.7.7 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -335,9 +335,12 @@ function ns.SendMessage(name)
 	ChatFrameUtil.SendTell(name)
 end
 
+ns.ASK_TEXT = "Hello, {spec} available for {bg}"
+
 function ns.InvitationText(bgKey, other)
 	local class, spec = ns.GetPlayerSpec()
-	return ("Hello, %s available for %s"):format(ns.SpecClassText(class, spec), ns.BG[bgKey] and ns.BG[bgKey].name or other)
+	local words = { spec = ns.SpecClassText(class, spec), bg = ns.BG[bgKey] and ns.BG[bgKey].name or other }
+	return (PREADB.askText:gsub("[%c|]", ""):gsub("{(%l+)}", words))
 end
 
 -- Uses the battleground both sides picked.
@@ -440,7 +443,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 		PREADB = PREADB or {}
 		PREACharDB = PREACharDB or {}
 		PREACharDB.recent = PREACharDB.recent or {}
-		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "MAP_PING", chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, priorityText = "Focus {name}" }) do
+		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, priorityText = "Focus {name}" }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end
 		Comm.Init()

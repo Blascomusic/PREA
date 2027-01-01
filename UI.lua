@@ -8,7 +8,7 @@ ns.UI = UI
 
 local WIDTH, HEIGHT = 600, 512
 local ROWS, ROW_HEIGHT = 5, 58
-local ROW_WIDTH = 512
+local ROW_WIDTH, SCROLL_WIDTH = 528, 16
 local ToggleSide
 local pages, form, detected = {}, nil, nil
 local listTab = "solo" -- which list is open
@@ -543,7 +543,7 @@ local function FillRow(row, l, mode)
 	row.classes:Set(classes, 12)
 
 	row.invite:Hide() row.ask:Hide() row.message:Hide() row.delist:Hide()
-	local right = ROW_WIDTH - 6
+	local right = row:GetWidth() - 6
 	if l.own then
 		Place(row.delist, right)
 		return
@@ -569,7 +569,7 @@ local function CreateList()
 	end)
 	p.all.label:SetFontObject("GameFontHighlightSmall")
 	p.rows = {}
-	p.scroll = W.ScrollBar(p, 24 + ROW_WIDTH, 100, ROWS * ROW_HEIGHT, function(value)
+	p.scroll = W.ScrollBar(p, 24 + ROW_WIDTH - SCROLL_WIDTH, 100, ROWS * ROW_HEIGHT, function(value)
 		if value ~= offset then
 			offset = value
 			UI.Update()
@@ -582,7 +582,7 @@ local function CreateList()
 		UI.ShowPage(Mode() == "solo" and "soloForm" or "groupForm")
 	end)
 	p.leave = W.Button(p, "Leave queue", 116, 402, 110, 24, LeaveQueue)
-	p.status = W.Strip(p, "GameFontHighlightSmall", 232, 414, 314, "RIGHT")
+	p.status = W.Strip(p, "GameFontHighlightSmall", 232, 414, 320, "RIGHT")
 	p.refresh = W.IconButton(p, "Interface\\Buttons\\UI-RefreshButton", 526, 73, "Refresh the queue", function(self)
 		ns.RefreshQueue()
 		self:Disable()
@@ -627,6 +627,7 @@ local function UpdateList(p)
 	offset = math.min(offset, math.max(0, #list - ROWS))
 	for i, row in ipairs(p.rows) do
 		local listing = list[i + offset]
+		row:SetWidth(#list > ROWS and ROW_WIDTH - SCROLL_WIDTH or ROW_WIDTH)
 		if listing then
 			FillRow(row, listing, mode)
 		else
@@ -927,7 +928,16 @@ local function CreateSettings()
 	end, true)
 	p.tone.silent = true -- only the chosen sound is heard
 
-	W.Text(p.options, "GameFontNormalLarge", 44, 271):SetText("Enemy health bars")
+	W.Text(p.options, "GameFontHighlight", 70, 255):SetText("Ask for invitation message")
+	p.ask = W.Edit(p.options, ns.ASK_TEXT, 236, 249, WIDTH - 54 - 236, 100, function(text)
+		PREADB.askText = text:find("%S") and text or ns.ASK_TEXT
+	end)
+	W.Tooltip(p.ask, function(_, tip)
+		tip:AddLine("Ask for invitation message")
+		tip:AddLine("Whispered to the group leader when you click Ask for invitation. {spec} becomes your specialization and class, {bg} the battleground.", 1, 1, 1, true)
+	end)
+
+	W.Text(p.options, "GameFontNormalLarge", 44, 281):SetText("Enemy health bars")
 	local function EnemyOption(key, label, x, y, width)
 		p.toggles[key] = W.Check(p.options, label, x, y, width, function(on)
 			PREADB[key] = on
@@ -935,17 +945,17 @@ local function CreateSettings()
 			UI.Update()
 		end)
 	end
-	EnemyOption("enemyList", "Show in Battleground", 44, 290, 220)
-	EnemyOption("enemy10", "10 players", 64, 313, 90)
-	EnemyOption("enemy15", "15 players", 190, 313, 90)
-	W.Text(p.options, "GameFontHighlight", 300, 317):SetText("Size")
-	p.enemySize = W.Slider(p.options, 336, 315, 160, function(value)
+	EnemyOption("enemyList", "Show in Battleground", 44, 298, 220)
+	EnemyOption("enemy10", "10 players", 64, 320, 90)
+	EnemyOption("enemy15", "15 players", 190, 320, 90)
+	W.Text(p.options, "GameFontHighlight", 300, 324):SetText("Size")
+	p.enemySize = W.Slider(p.options, 336, 322, 160, function(value)
 		PREADB.enemySize = value
 		ns.Enemies.Apply()
 	end)
-	W.Button(p.options, "Preview", 380, 292, 90, 20, ns.Enemies.Toggle)
-	W.Text(p.options, "GameFontHighlight", 70, 345):SetText("Target priority message")
-	p.priority = W.Edit(p.options, "Focus {name}", 236, 339, WIDTH - 54 - 236, 60, function(text)
+	W.Button(p.options, "Preview", 380, 300, 90, 20, ns.Enemies.Toggle)
+	W.Text(p.options, "GameFontHighlight", 70, 351):SetText("Target priority message")
+	p.priority = W.Edit(p.options, "Focus {name}", 236, 345, WIDTH - 54 - 236, 60, function(text)
 		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
 		ns.Enemies.Apply()
 	end)
@@ -953,7 +963,7 @@ local function CreateSettings()
 		tip:AddLine("Target priority message")
 		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
 	end)
-	W.Text(p.options, "GameFontDisableSmall", 48, 377, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
+	W.Text(p.options, "GameFontDisableSmall", 48, 380, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
 		W.Text(p.about, "GameFontNormalLarge", 44, 352):SetText("Source code and feedback")
@@ -1157,6 +1167,7 @@ function UI.Init()
 	pages.groupForm.comment:SetText(form.group.comment)
 	pages.settings.priority:SetText(PREADB.priorityText)
 	pages.settings.tone:Update()
+	pages.settings.ask:SetText(PREADB.askText)
 	pages.settings.enemySize:SetValue(PREADB.enemySize)
 	pages.groupForm.voiceText:SetText(form.group.voiceText)
 	CreateMinimapButton()

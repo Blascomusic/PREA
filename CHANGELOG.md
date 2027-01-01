@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.7-beta
+
+- Settings: write your own "Ask for invitation" message.
+- The cards of the lists use the full width of the window.
+- The whisper sound is now the default alert sound.
+
 ## 0.7.6-beta
 
 - Settings: choose the alert sound among ten sounds of the game. A click plays it.
