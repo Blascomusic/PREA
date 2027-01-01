@@ -84,10 +84,10 @@ local function CreateWindow()
 		UI.ShowPage(UI.page == "settings" and UI.lastPage or "settings")
 	end)
 
-	local recent = W.IconButton(f, "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon", WIDTH - 102, 39, "Recent players", function() ToggleSide(UI.recent) end)
-	recent.icon:ClearAllPoints() -- this image has wide margins
-	recent.icon:SetPoint("TOPLEFT", 3, -3)
-	recent.icon:SetSize(22, 22)
+	f.recent = W.IconButton(f, "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon", WIDTH - 102, 39, "Recent players", function() ToggleSide(UI.recent) end)
+	f.recent.icon:ClearAllPoints() -- this image has wide margins
+	f.recent.icon:SetPoint("TOPLEFT", 3, -3)
+	f.recent.icon:SetSize(22, 22)
 
 	W.CloseButton(f, 32, function() f:Hide() end):SetPoint("TOPRIGHT", -30, -8)
 
@@ -155,10 +155,11 @@ end
 ----------------------------------------------------------------------
 local function CreateHome()
 	local p = Page("home")
+	W.Texture(p, "ARTWORK", "Interface\\AddOns\\PREA\\Logo", (WIDTH - 24 - 144) / 2, 82, 144, 144):SetAlpha(0.9)
 	local function Choice(y, title, text, mode, page)
-		local head = W.Text(p, "GameFontNormalLarge", 40, y, WIDTH - 110, "CENTER")
+		local head = W.Text(p, "GameFontNormalLarge", 43, y, WIDTH - 110, "CENTER")
 		head:SetText(title)
-		local body = W.Text(p, "GameFontHighlight", 40, y + 24, WIDTH - 110, "CENTER")
+		local body = W.Text(p, "GameFontHighlight", 43, y + 24, WIDTH - 110, "CENTER")
 		body:SetText(text)
 		p[mode] = W.Button(p, title, (WIDTH - 24 - 200) / 2, y + 48, 200, 28, function()
 			form.mode = mode
@@ -166,9 +167,8 @@ local function CreateHome()
 			UI.ShowPage(page)
 		end)
 	end
-	Choice(120, "Queue solo", "List yourself and wait for a premade group to invite you.", "solo", "soloForm")
-	Choice(250, "Create a group", "List your group and pick the players you need.", "group", "groupForm")
-	W.Button(p, "Recent players", (WIDTH - 24 - 150) / 2, 400, 150, 24, function() ToggleSide(UI.recent) end)
+	Choice(238, "Queue solo", "List yourself and wait for a premade group to invite you.", "solo", "soloForm")
+	Choice(334, "Create a group", "List your group and pick the players you need.", "group", "groupForm")
 end
 
 -- The languages of this region, English and the others, each once

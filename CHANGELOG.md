@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.8-beta
+
+- The PREA logo on the first page. Recent players stay behind the icon at the top right.
+- Restart the game after this update: a reload is not enough to load the new image.
+
 ## 0.7.7-beta
 
 - Settings: write your own "Ask for invitation" message.
