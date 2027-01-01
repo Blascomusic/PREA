@@ -155,6 +155,7 @@ ns.Translate("deDE", {
 	["Small"] = "Klein",
 	["Medium"] = "Mittel",
 	["Big"] = "Groß",
+	["Your all-in-one PvP companion!"] = "Euer PvP-Begleiter für alles!",
 	["Welcome to PREA, your PvP Premade companion."] = "Willkommen bei PREA, Eurem PvP-Premade-Begleiter.",
 	["Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together."] = "Forever lebt von der Gemeinschaft: PREA bringt PvP-Spieler zusammen und hilft, Gruppen für Schlachtfelder zu bilden.",
 	["PREA is open source and all your feedback to make it better is appreciated!"] = "PREA ist Open Source und jede Rückmeldung zur Verbesserung ist willkommen!",

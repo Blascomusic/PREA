@@ -164,8 +164,10 @@ local function CreateHome()
 			UI.ShowPage(page)
 		end)
 	end
-	Choice(244, L["Queue solo"], "solo", "soloForm")
-	Choice(282, L["Create a group"], "group", "groupForm")
+	Choice(240, L["Queue solo"], "solo", "soloForm")
+	Choice(276, L["Create a group"], "group", "groupForm")
+	W.Button(p, L["Settings"], (WIDTH - 24 - 200) / 2, 312, 200, 28, function() UI.ShowPage("settings") end)
+	W.Text(p, "GameFontNormalLarge", 40, 358, WIDTH - 24 - 80, "CENTER"):SetText(L["Your all-in-one PvP companion!"])
 end
 
 -- The languages of this region, English and the others, each once

@@ -155,6 +155,7 @@ ns.Translate("koKR", {
 	["Small"] = "작게",
 	["Medium"] = "보통",
 	["Big"] = "크게",
+	["Your all-in-one PvP companion!"] = "PvP의 모든 것을 하나로!",
 	["Welcome to PREA, your PvP Premade companion."] = "PvP 파티 도우미 PREA에 오신 것을 환영합니다.",
 	["Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together."] = "Forever의 중심은 커뮤니티입니다. PREA는 PvP 플레이어를 연결하고 함께 전장에 갈 파티를 만들기 위해 태어났습니다.",
 	["PREA is open source and all your feedback to make it better is appreciated!"] = "PREA는 오픈 소스이며, 개선을 위한 모든 의견을 환영합니다!",

@@ -3,7 +3,7 @@
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
 local L = ns.L
-ns.VERSION = "0.5 beta"
+ns.VERSION = "0.5.1 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 

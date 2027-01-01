@@ -155,6 +155,7 @@ ns.Translate("zhTW", {
 	["Small"] = "小",
 	["Medium"] = "中",
 	["Big"] = "大",
+	["Your all-in-one PvP companion!"] = "你的全能 PvP 夥伴！",
 	["Welcome to PREA, your PvP Premade companion."] = "歡迎使用 PREA，你的 PvP 組隊夥伴。",
 	["Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together."] = "Forever 的核心是社群。PREA 的目標是把 PvP 玩家聚在一起，組隊進入戰場。",
 	["PREA is open source and all your feedback to make it better is appreciated!"] = "PREA 是開源插件，歡迎提出任何改進意見！",
