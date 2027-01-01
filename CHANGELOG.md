@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1-beta
+
+- Right-click the minimap button: open or close PREA, show or hide the enemies, Settings, About.
+
 ## 0.8-beta
 
 - Choose the playstyle of your group: Learning, Relaxed, Competitive or Carry Offered. It is used in Blizzard's Group Finder and shown to PREA users.

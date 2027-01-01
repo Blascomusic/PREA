@@ -30,7 +30,7 @@ PREA comes from the french sentence "Petit raid entre amis" that means Small rai
 
 Put the addon in a folder named `PREA` inside the `Interface/AddOns` folder of World of Warcraft: Forever. You should get `Interface/AddOns/PREA/PREA.toc`.
 
-Type `/prea` or click the minimap button. `/preafriends` opens your recent players, and `/preaen` shows or hides the enemy list. `/prea status` shows how many PREA users you can reach.
+Type `/prea` or click the minimap button. Right-click that button for a menu. `/preafriends` opens your recent players, and `/preaen` shows or hides the enemy list. `/prea status` shows how many PREA users you can reach.
 
 ## What PREA sends and stores
 

@@ -1126,7 +1126,23 @@ local function CreateMinimapButton()
 		end)
 	end)
 	b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
-	b:SetScript("OnClick", UI.Toggle)
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	local function ShowSettings(tab)
+		settingsTab = tab
+		UI.frame:Show()
+		UI.ShowPage("settings")
+	end
+	b:SetScript("OnClick", function(self, button)
+		if button ~= "RightButton" then return UI.Toggle() end
+		GameTooltip:Hide()
+		MenuUtil.CreateContextMenu(self, function(_, root)
+			root:CreateTitle("PREA")
+			root:CreateButton(UI.frame:IsShown() and "Close PREA" or "Open PREA", UI.Toggle)
+			root:CreateButton(ns.Enemies.frame:IsShown() and "Hide enemies" or "Show enemies", ns.Enemies.Toggle)
+			root:CreateButton("Settings", function() ShowSettings("settings") end)
+			root:CreateButton("About", function() ShowSettings("about") end)
+		end)
+	end)
 	W.Tooltip(b, function(_, tip)
 		tip:AddLine("PREA")
 		if #ns.news > 0 then
@@ -1135,6 +1151,7 @@ local function CreateMinimapButton()
 			if #ns.news > 5 then tip:AddLine(("and %d more"):format(#ns.news - 5), 1, 1, 1) end
 		end
 		tip:AddLine(ns.active and "In queue. Click to open." or "Click to find a premade battleground group.", 1, 1, 1)
+		tip:AddLine("Right-click for the menu.", 0.5, 0.5, 0.5)
 	end)
 end
 
