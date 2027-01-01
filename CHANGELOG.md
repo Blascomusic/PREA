@@ -1,12 +1,9 @@
 # Changelog
 
-## 0.5.1-beta
-
-- First page: a Settings button, and a new motto: "Your all-in-one PvP companion!"
-
 ## 0.5-beta
 
-- First beta for everyone. Same addon as 0.9.9-beta, with a lower number to leave room for your feedback before 1.0. The versions below were test versions.
+- First page: a Settings button, and a new motto: "Your all-in-one PvP companion!"
+- First beta for everyone. It follows 0.9.9-beta, with a lower number to leave room for your feedback before 1.0. The versions below were test versions.
 
 ## 0.9.9-beta
 
