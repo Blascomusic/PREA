@@ -974,19 +974,11 @@ local function CreateSettings()
 	Option("enemyList", "Show in Battleground", 44, 108, 220, ns.Enemies)
 	Option("enemy10", "10 players", 64, 131, 90, ns.Enemies)
 	Option("enemy15", "15 players", 190, 131, 90, ns.Enemies)
+	Option("enemyPercent", "Health percentage", 316, 131, 150, ns.Enemies)
 	W.Button(p.tools, "Preview", 456, 108, 90, 20, ns.Enemies.Toggle)
 	Sliders("enemy", 160, ns.Enemies)
-	W.Text(p.tools, "GameFontHighlight", 48, 193):SetText("Health percentage")
-	p.percents = {}
-	for i, kind in ipairs({ { "left", "Remaining" }, { "lost", "Lost" }, { "none", "Hidden" } }) do
-		p.percents[kind[1]] = W.Check(p.tools, kind[2], 232 + (i - 1) * 110, 187, 80, function()
-			PREADB.enemyPercent = kind[1]
-			ns.Enemies.Apply()
-			UI.Update()
-		end, true)
-	end
-	W.Text(p.tools, "GameFontHighlight", 48, 220):SetText("Target priority message")
-	p.priority = W.Edit(p.tools, "Focus {name}", 236, 214, WIDTH - 54 - 236, 60, function(text)
+	W.Text(p.tools, "GameFontHighlight", 48, 192):SetText("Target priority message")
+	p.priority = W.Edit(p.tools, "Focus {name}", 236, 186, WIDTH - 54 - 236, 60, function(text)
 		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
 		ns.Enemies.Apply()
 	end)
@@ -994,11 +986,11 @@ local function CreateSettings()
 		tip:AddLine("Target priority message")
 		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
 	end)
-	W.Text(p.tools, "GameFontNormalLarge", 44, 256):SetText("Timers")
-	Option("timers", "Show in Battleground", 44, 276, 220, ns.Timers)
-	W.Button(p.tools, "Preview", 456, 276, 90, 20, ns.Timers.Toggle)
-	Sliders("timer", 307, ns.Timers)
-	local help = W.Text(p.tools, "GameFontDisableSmall", 48, 338, WIDTH - 120)
+	W.Text(p.tools, "GameFontNormalLarge", 44, 232):SetText("Timers")
+	Option("timers", "Show in Battleground", 44, 252, 220, ns.Timers)
+	W.Button(p.tools, "Preview", 456, 252, 90, 20, ns.Timers.Toggle)
+	Sliders("timer", 283, ns.Timers)
+	local help = W.Text(p.tools, "GameFontDisableSmall", 48, 314, WIDTH - 120)
 	help:SetWordWrap(true)
 	help:SetText("Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.")
 	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
@@ -1058,7 +1050,6 @@ function UI.Update()
 		for key, check in pairs(page.toggles) do check:SetChecked(PREADB[key]) end
 		page.toggles.enemy10:SetLocked(not PREADB.enemyList)
 		page.toggles.enemy15:SetLocked(not PREADB.enemyList)
-		for key, check in pairs(page.percents) do check:SetChecked(PREADB.enemyPercent == key) end
 		for key, check in pairs(page.scales) do check:SetChecked(PREADB.scale == key) end
 	elseif UI.page == "soloForm" then
 		local class, spec, role = ns.GetPlayerSpec()

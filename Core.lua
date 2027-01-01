@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.9.2 beta"
+ns.VERSION = "0.9.3 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -441,9 +441,10 @@ events:SetScript("OnEvent", function(_, event, ...)
 		ns.Refresh()
 	elseif event == "ADDON_LOADED" and ... == ADDON then
 		PREADB = PREADB or {}
+		if type(PREADB.enemyPercent) == "string" then PREADB.enemyPercent = PREADB.enemyPercent ~= "none" end -- from 0.9.2
 		PREACharDB = PREACharDB or {}
 		PREACharDB.recent = PREACharDB.recent or {}
-		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, enemyOpacity = 75, enemyPercent = "left", timers = true, timerSize = 1, timerOpacity = 75, priorityText = "Focus {name}" }) do
+		for key, value in pairs({ scale = "medium", alertSound = true, alertTone = "TELL_MESSAGE", askText = ns.ASK_TEXT, chatAlerts = true, uiSounds = true, minimap = true, enemyList = true, enemy10 = true, enemy15 = true, enemySize = 1, enemyOpacity = 75, enemyPercent = true, timers = true, timerSize = 1, timerOpacity = 75, priorityText = "Focus {name}" }) do
 			if PREADB[key] == nil then PREADB[key] = value end
 		end
 		Comm.Init()

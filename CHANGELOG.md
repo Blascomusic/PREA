@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3-beta
+
+- Enemy health bars: the percentage is always the health left, and can be turned off. Dead players show "Dead".
+
 ## 0.9.2-beta
 
 - Enemy health bars: the health left or the health lost in percent, next to each name, or nothing (Settings, Battleground).
