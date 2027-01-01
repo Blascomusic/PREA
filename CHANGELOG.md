@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.9-beta
+
+- Calls: "inc" and "safe" stay the same in every language. Only the names of the bases and of the flag carrier follow the language of the sent messages.
+
 ## 0.9.8-beta
 
 - Settings: choose the language of the messages PREA sends for you (invitation requests, target priority, calls): English, by default, or the language of your game.

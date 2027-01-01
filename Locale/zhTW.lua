@@ -250,8 +250,6 @@ ns.Translate("zhTW", {
 	["Missing buffs are only shown before the battleground starts."] = "只有在戰場開始前才會顯示缺少的增益。",
 	["There are no calls for this battleground."] = "這個戰場沒有通報。",
 	["Example, nothing was sent:"] = "示例，未傳送任何內容：",
-	["Call inc"] = "敵襲",
-	["Safe"] = "安全",
 	["Alliance"] = "聯盟",
 	["Horde"] = "部落",
 	["Flag carrier"] = "旗手",
@@ -269,9 +267,5 @@ ns.Translate("zhTW", {
 	["Used for invitation requests, target priority and calls. English is understood by most players. In a text you wrote yourself, only {spec} and {bg} change."] = "用於請求邀請、優先目標和通報。英語能被最多的玩家理解。你自己寫的文字中，只有 {spec} 和 {bg} 會改變。",
 	["Hello, {spec} available for {bg}"] = "你好，{spec}，可以參加{bg}",
 	["Focus {name}"] = "集火 {name}",
-	["inc %s"] = "%s 敵襲",
-	["%s safe"] = "%s 安全",
-	["inc on FC"] = "我方旗手遭到攻擊",
-	["FC safe"] = "我方旗手安全",
 	["{spec} {class}"] = "{spec}{class}",
 })

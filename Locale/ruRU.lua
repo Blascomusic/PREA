@@ -250,8 +250,6 @@ ns.Translate("ruRU", {
 	["Missing buffs are only shown before the battleground starts."] = "Недостающие баффы показываются только до начала боя.",
 	["There are no calls for this battleground."] = "Для этого поля боя нет сигналов.",
 	["Example, nothing was sent:"] = "Пример, ничего не отправлено:",
-	["Call inc"] = "Враги",
-	["Safe"] = "Чисто",
 	["Alliance"] = "Альянс",
 	["Horde"] = "Орда",
 	["Flag carrier"] = "Флагоносец",
@@ -269,9 +267,5 @@ ns.Translate("ruRU", {
 	["Used for invitation requests, target priority and calls. English is understood by most players. In a text you wrote yourself, only {spec} and {bg} change."] = "Для просьб о приглашении, объявления цели и сигналов. Английский понимает больше игроков. В вашем собственном тексте меняются только {spec} и {bg}.",
 	["Hello, {spec} available for {bg}"] = "Привет! {spec}, могу пойти: {bg}",
 	["Focus {name}"] = "Фокус: {name}",
-	["inc %s"] = "Враги: %s",
-	["%s safe"] = "%s: чисто",
-	["inc on FC"] = "Враги атакуют нашего флагоносца",
-	["FC safe"] = "Флагоносец: чисто",
 	["{spec} {class}"] = "{class}, {spec}",
 })

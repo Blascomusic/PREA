@@ -250,8 +250,6 @@ ns.Translate("koKR", {
 	["Missing buffs are only shown before the battleground starts."] = "부족한 버프는 전장이 시작되기 전에만 표시됩니다.",
 	["There are no calls for this battleground."] = "이 전장에는 알림이 없습니다.",
 	["Example, nothing was sent:"] = "예시이며 전송되지 않았습니다:",
-	["Call inc"] = "적 접근",
-	["Safe"] = "안전",
 	["Alliance"] = "얼라이언스",
 	["Horde"] = "호드",
 	["Flag carrier"] = "깃발 운반자",
@@ -269,9 +267,5 @@ ns.Translate("koKR", {
 	["Used for invitation requests, target priority and calls. English is understood by most players. In a text you wrote yourself, only {spec} and {bg} change."] = "초대 요청, 우선 대상, 알림에 사용됩니다. 영어는 가장 많은 플레이어가 이해합니다. 직접 쓴 문구에서는 {spec}, {bg}만 바뀝니다.",
 	["Hello, {spec} available for {bg}"] = "안녕하세요, {spec}입니다. {bg} 참여 가능합니다",
 	["Focus {name}"] = "점사: {name}",
-	["inc %s"] = "%s 적 접근",
-	["%s safe"] = "%s 안전",
-	["inc on FC"] = "아군 깃발 운반자에게 적 접근",
-	["FC safe"] = "깃발 운반자 안전",
 	["{spec} {class}"] = "{spec} {class}",
 })

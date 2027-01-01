@@ -10,8 +10,9 @@ local Calls = {}
 ns.Calls = Calls
 
 local WIDTH, ROW_HEIGHT, TOP = 218, 21, 23
-local FLAG = { "Flag carrier", "inc on FC", "FC safe" }
--- What the window shows, and both calls when they aren't "inc <name>" and "<name> safe"
+local FLAG = { "Flag carrier", "FC" }
+-- What the window shows, and the short English name for the chat when there is one.
+-- "inc" and "safe" are the same in every language: players know them. Only the names are translated.
 local PLACES = {
 	W = { FLAG },
 	A = { { "Stables" }, { "Lumber Mill" }, { "Blacksmith" }, { "Gold Mine" }, { "Farm" } },
@@ -51,9 +52,10 @@ local function Apply()
 		row:SetShown(place ~= nil)
 		if place then
 			local name = ns.Say(place[1])
+			local short = name == place[1] and place[2]
 			row.text:SetText(L[place[1]])
-			SetCall(row.inc, place[2] and ns.Say(place[2]) or ns.Say("inc %s"):format(name))
-			SetCall(row.safe, place[3] and ns.Say(place[3]) or ns.Say("%s safe"):format(name))
+			SetCall(row.inc, short and "inc on " .. short or "inc " .. name)
+			SetCall(row.safe, (short or name) .. " safe")
 		else
 			SetCall(row.inc)
 			SetCall(row.safe)
@@ -121,8 +123,8 @@ function Calls.Init()
 		row:SetPoint("TOPLEFT", 4, -(TOP + (i - 1) * ROW_HEIGHT))
 		row:SetSize(WIDTH, ROW_HEIGHT)
 		row.text = W.Text(row, "GameFontHighlightSmallOutline", 4, 5, 102)
-		row.inc = CreateCall(row, L["Call inc"], 108, 62)
-		row.safe = CreateCall(row, "|cff40ff40" .. L["Safe"] .. "|r", 172, 44)
+		row.inc = CreateCall(row, "Call inc", 108, 62)
+		row.safe = CreateCall(row, "|cff40ff40Safe|r", 172, 44)
 		row:Hide()
 	end
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")

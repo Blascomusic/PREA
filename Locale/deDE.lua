@@ -250,8 +250,6 @@ ns.Translate("deDE", {
 	["Missing buffs are only shown before the battleground starts."] = "Fehlende Stärkungen werden nur vor dem Start des Schlachtfelds gezeigt.",
 	["There are no calls for this battleground."] = "Für dieses Schlachtfeld gibt es keine Ansagen.",
 	["Example, nothing was sent:"] = "Beispiel, nichts wurde gesendet:",
-	["Call inc"] = "Angriff",
-	["Safe"] = "Sicher",
 	["Alliance"] = "Allianz",
 	["Horde"] = "Horde",
 	["Flag carrier"] = "Flaggenträger",
@@ -269,9 +267,5 @@ ns.Translate("deDE", {
 	["Used for invitation requests, target priority and calls. English is understood by most players. In a text you wrote yourself, only {spec} and {bg} change."] = "Für Bitten um Einladung, Zielvorgabe und Ansagen. Englisch verstehen die meisten Spieler. In einem eigenen Text ändern sich nur {spec} und {bg}.",
 	["Hello, {spec} available for {bg}"] = "Hallo, {spec} verfügbar für {bg}",
 	["Focus {name}"] = "Fokus {name}",
-	["inc %s"] = "inc %s",
-	["%s safe"] = "%s sicher",
-	["inc on FC"] = "inc auf unseren Flaggenträger",
-	["FC safe"] = "Flaggenträger sicher",
 	["{spec} {class}"] = "{spec} {class}",
 })
