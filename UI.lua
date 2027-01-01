@@ -245,9 +245,7 @@ local function CreateGroupForm()
 	W.Text(p, "GameFontNormalLarge", 400, 89):SetText("Group size")
 	p.size = W.Dropdown(p, 400, 108, 146, function()
 		local items = {}
-		for n = 2, MaxGroupSize() do
-			if n <= 15 or n % 5 == 0 then items[#items + 1] = { value = n, text = n .. " players" } end
-		end
+		for n = 2, MaxGroupSize() do items[#items + 1] = { value = n, text = n .. " players" } end
 		return items
 	end, function(n) return form.group.size == n end, function(n)
 		form.group.size = n
@@ -255,14 +253,11 @@ local function CreateGroupForm()
 		for _, bg in ipairs(ns.BGS) do
 			if n > bg.max then form.group.bgs[bg.key] = nil end
 		end
-		if not next(form.group.bgs) then form.group.bgs[n <= ns.BG.W.max and "W" or n <= ns.BG.A.max and "A" or "V"] = true end
+		if not next(form.group.bgs) then form.group.bgs[n <= ns.BG.W.max and "W" or "A"] = true end
 		UI.Update()
 	end,
 	function() return form.group.size .. " players" end)
-	p.members = W.Text(p, "GameFontHighlightSmall", 404, 142, 142)
-	p.alterac = W.Text(p, "GameFontDisableSmall", 404, 157, 142)
-	p.alterac:SetWordWrap(true)
-	p.alterac:SetText("Alterac: the game may only let 5 players queue together.")
+	p.members = W.Text(p, "GameFontHighlightSmall", 404, 146, 142)
 
 	W.Text(p, "GameFontNormalLarge", 40, 193):SetText("I'm looking for")
 	W.Text(p, "GameFontDisableSmall", 172, 198):SetText("(optional - roles count the whole group, you included)")
@@ -883,7 +878,6 @@ function UI.Update()
 			end
 		end
 		page.size:Update()
-		page.alterac:SetShown(form.group.bgs.V and ns.CanPlay(ns.BG.V) and form.group.size > 5 or false)
 		local need = form.group.need
 		-- A smaller group size takes away DPS first.
 		for _, key in ipairs({ "D", "T", "H" }) do

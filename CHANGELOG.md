@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2-beta
+
+- Groups for Alterac Valley are limited to 5 players, the most that can queue together.
+
 ## 0.4.1-beta
 
 - Alterac Valley, for groups of up to 40 players. Levels 51 to 60 see each other there.

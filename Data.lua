@@ -3,11 +3,12 @@
 -- Static data: battlegrounds, classes, specs, and the battleground of the week.
 local _, ns = ...
 
+-- "max" is the biggest group that can queue together: 5 in Alterac Valley, though 40 play on each side.
 ns.BGS = {
 	{ key = "W", name = "Warsong Gulch",     short = "WSG", max = 10, minLevel = 10, maps = { [489] = true, [2106] = true }, match = { "warsong", "chanteguerre", "kriegshymnen" } },
 	{ key = "A", name = "Arathi Basin",      short = "AB",  max = 15, minLevel = 20, maps = { [529] = true, [2107] = true }, match = { "arathi" } },
 	{ key = "D", name = "Darkspear Islands", short = "DI",  max = 15, minLevel = 30, maps = {}, match = { "darkspear", "sombrelance", "dunkelspeer", "lanza negra" } },
-	{ key = "V", name = "Alterac Valley",    short = "AV",  max = 40, minLevel = 51, maps = { [30] = true }, match = { "alterac", "альтерак", "Альтерак" } },
+	{ key = "V", name = "Alterac Valley",    short = "AV",  max = 5,  minLevel = 51, maps = { [30] = true }, match = { "alterac", "альтерак", "Альтерак" } },
 }
 ns.BG = {}
 for _, bg in ipairs(ns.BGS) do ns.BG[bg.key] = bg end
