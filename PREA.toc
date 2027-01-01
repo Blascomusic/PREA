@@ -13,7 +13,7 @@
 ## Notes-zhTW: 尋找玩家或隊伍，一起進入戰場。
 ## Author: Blasco
 ## Category-enUS: PvP
-## X-Website: https://github.com/Blascomusic/PREA
+## X-Website: https://github.com/Blascomusic/PREA-Your-All-in-one-PvP-Companion
 ## X-License: GPL-3.0-only
 ## Version: 0.5-beta
 ## IconTexture: Interface\Icons\INV_BannerPVP_01

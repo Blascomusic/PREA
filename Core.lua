@@ -4,7 +4,7 @@
 local ADDON, ns = ...
 local L = ns.L
 ns.VERSION = "0.5 beta"
-ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
+ns.GITHUB = "https://github.com/Blascomusic/PREA-Your-All-in-one-PvP-Companion" -- shown in the About tab
 local Comm = ns.Comm
 
 ns.active = nil -- our own listing while queued
