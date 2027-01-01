@@ -121,6 +121,7 @@ function UI.ShowPage(name)
 	UI.page = name
 	UI.frame.error:SetText("")
 	for key, page in pairs(pages) do page:SetShown(key == name) end
+	if name ~= "list" then UI.filters:Hide() end
 	offset = 0
 	pages.list.scroll:SetValue(0)
 	UI.Update()
@@ -133,8 +134,9 @@ end
 
 -- A solo player invited someone: the next step is to list the new group.
 function UI.StartGroup(bgs)
-	form.mode, form.group.bg = "group", bgs:sub(1, 1)
-	form.group.size = ns.BG[form.group.bg].max
+	form.mode, form.group.bgs = "group", {}
+	for key in bgs:gmatch(".") do form.group.bgs[key] = true end
+	form.group.size = ns.MaxSize(bgs)
 	if ns.IsShown() and UI.page == "list" then UI.ShowPage("groupForm") end
 end
 
@@ -172,11 +174,12 @@ end
 ----------------------------------------------------------------------
 -- Page 2a: solo form
 ----------------------------------------------------------------------
--- form.roles holds one or two role keys, oldest first.
+-- form.roles holds one to three role keys, oldest first.
 function UI.ToggleRole(key)
 	local roles = form.roles
+	if not ns.GetPlayerSpec().roles:find(key, 1, true) then return end
 	if not roles:find(key, 1, true) then
-		form.roles = roles:sub(-1) .. key
+		form.roles = roles .. key
 	elseif #roles > 1 then
 		form.roles = roles:gsub(key, "")
 	end
@@ -189,7 +192,7 @@ local function CreateSoloForm()
 	p.class = W.Text(p, "GameFontNormalLarge", 86, 112, 240)
 	p.detected = W.Text(p, "GameFontDisableSmall", 86, 134, 230)
 
-	W.Text(p, "GameFontNormalLarge", 340, 89):SetText("Your roles (up to 2)")
+	W.Text(p, "GameFontNormalLarge", 340, 89):SetText("Your roles")
 	p.roles = {}
 	for i, role in ipairs(ns.ROLES) do
 		local b = W.RoleToggle(p, role, 340 + (i - 1) * 62, 112, 36, function()
@@ -219,26 +222,38 @@ end
 ----------------------------------------------------------------------
 -- Page 2b: group form
 ----------------------------------------------------------------------
+local function MaxGroupSize()
+	local size = ns.BG.W.max
+	for _, bg in ipairs(ns.BGS) do
+		if ns.CanPlay(bg) then size = math.max(size, bg.max) end
+	end
+	return size
+end
+
 local function CreateGroupForm()
 	local p = Page("groupForm")
-	W.Text(p, "GameFontNormalLarge", 40, 89):SetText("Battleground")
+	W.Text(p, "GameFontNormalLarge", 40, 89):SetText("Battlegrounds")
 	p.bgs = {}
 	for i, bg in ipairs(ns.BGS) do
-		p.bgs[bg.key] = W.Check(p, "", 40, 110 + (i - 1) * 26, 320, function()
-			form.group.bg = bg.key
+		p.bgs[bg.key] = W.Check(p, "", 40, 110 + (i - 1) * 26, 320, function(on)
+			form.group.bgs[bg.key] = on or nil
 			Comm.SearchBlizzard(20)
-			form.group.size = math.min(form.group.size, bg.max)
 			UI.Update()
-		end, true)
+		end)
 	end
 
 	W.Text(p, "GameFontNormalLarge", 400, 89):SetText("Group size")
 	p.size = W.Dropdown(p, 400, 108, 146, function()
 		local items = {}
-		for n = 2, ns.BG[form.group.bg].max do items[#items + 1] = { value = n, text = n .. " players" } end
+		for n = 2, MaxGroupSize() do items[#items + 1] = { value = n, text = n .. " players" } end
 		return items
 	end, function(n) return form.group.size == n end, function(n)
 		form.group.size = n
+		-- Too many players for a small battleground: it is unticked.
+		for _, bg in ipairs(ns.BGS) do
+			if n > bg.max then form.group.bgs[bg.key] = nil end
+		end
+		if not next(form.group.bgs) then form.group.bgs[n <= ns.BG.W.max and "W" or "A"] = true end
 		UI.Update()
 	end,
 	function() return form.group.size .. " players" end)
@@ -290,6 +305,7 @@ local function RowTooltip(row, tip)
 	local l = row.listing
 	if not l then return false end
 	tip:AddLine(l.name, W.ClassColor(l.class))
+	if l.own then tip:AddLine("Your Listing", 0.25, 0.75, 0.25) end
 	local class = ns.CLASS[l.class]
 	local spec = l.specText or ns.SpecName(class, l.spec)
 	tip:AddLine((l.level > 0 and ("Level %d "):format(l.level) or "") .. (spec and spec .. " " or "") .. class.name, 1, 1, 1)
@@ -301,7 +317,7 @@ local function RowTooltip(row, tip)
 		tip:AddLine(l.size and ("Players: %d of %d"):format(l.count, l.size) or ("Players: %d"):format(l.count), 1, 1, 1)
 		for _, role in ipairs(ns.ROLES) do
 			if l.need and l.need[role.key] > 0 then
-				tip:AddLine(("%s %s: %d of %d"):format(W.RoleMarkup(role.key, 14), role.name, l.have[role.key], l.need[role.key]), 1, 1, 1)
+				tip:AddLine(("%s %s: %d of %d"):format(W.RoleMarkup(role.key, 18), role.name, l.have[role.key], l.need[role.key]), 1, 1, 1)
 			end
 		end
 		if l.classes and l.classes ~= "" then
@@ -309,6 +325,10 @@ local function RowTooltip(row, tip)
 			for key in l.classes:gmatch(".") do tip:AddLine(W.ClassMarkup(key, 14) .. " " .. W.Colored(key, ns.CLASS[key].name), 1, 1, 1) end
 		end
 		if l.voice then tip:AddLine("Voice chat: " .. (l.voiceText ~= "" and l.voiceText or "yes"), 0.5, 0.8, 1, true) end
+	end
+	if l.lang then tip:AddLine("Language: " .. ns.LANGUAGES[l.lang], 1, 1, 1) end
+	if l.own and l.kind == "group" and l.count < 2 then
+		tip:AddLine("Other players see your group once a second player has joined it.", 1, 0.5, 0.13, true)
 	end
 	-- The comment from Blizzard's finder is protected text, so it is shown without being read.
 	if l.blizzard then
@@ -330,6 +350,12 @@ local function Ask(l)
 	C_Timer.After(10, UI.Update)
 end
 
+local function LeaveQueue()
+	local mode = Mode()
+	ns.Unqueue()
+	UI.ShowPage(mode == "solo" and "soloForm" or "groupForm")
+end
+
 -- Right click on a row: the same kind of menu as in the game's own lists.
 local function OpenMenu(row, l)
 	if not l then return end
@@ -337,6 +363,11 @@ local function OpenMenu(row, l)
 	local mode = Mode()
 	MenuUtil.CreateContextMenu(row, function(_, root)
 		root:CreateTitle(l.name)
+		if l.own then
+			root:CreateButton("Leave queue", LeaveQueue)
+			root:CreateButton("Cancel", function() end)
+			return
+		end
 		root:CreateButton("Send message", function() ns.SendMessage(l.name) end)
 		if l.kind == "solo" then
 			root:CreateButton("Invite", function() ns.Invite(l.name) end)
@@ -363,15 +394,15 @@ local function CreateRow(p, i)
 	row.hover:Hide()
 	row.name = {
 		solo = W.Strip(row, "GameFontNormal", 10, 15, 222),
-		group = W.Strip(row, "GameFontNormal", 10, 15, 142),
+		group = W.Strip(row, "GameFontNormal", 10, 15, 136),
 	}
 	row.bgs = W.Strip(row, "GameFontHighlightSmall", 10, 30, 222)
 	row.comment = W.Text(row, "GameFontDisableSmall", 10, 39, ROW_WIDTH - 20)
 	row.roles = {
-		solo = W.Strip(row, "GameFontHighlightSmall", 246, 15, 100),
-		group = W.Strip(row, "GameFontHighlightSmall", 156, 15, 152),
+		solo = W.Strip(row, "GameFontHighlightSmall", 240, 15, 110),
+		group = W.Strip(row, "GameFontHighlightSmall", 150, 15, 158),
 	}
-	row.classes = W.Strip(row, "GameFontHighlightSmall", 156, 30, 152)
+	row.classes = W.Strip(row, "GameFontHighlightSmall", 150, 32, 158)
 	row.message = W.Button(row, "Send message", 0, 0, 90, 20, function() ns.SendMessage(row.listing.name) end)
 	row.invite = W.Button(row, "Invite", 0, 0, 66, 20, function(self)
 		ns.Invite(row.listing.name)
@@ -379,6 +410,13 @@ local function CreateRow(p, i)
 		C_Timer.After(5, function() self:Enable() end)
 	end)
 	row.ask = W.Button(row, "Ask for invitation", 0, 0, 108, 20, function() Ask(row.listing) end)
+	row.delist = CreateFrame("Button", nil, row)
+	row.delist:SetSize(28, 28)
+	row.delist:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+	row.delist:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
+	row.delist:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
+	row.delist:GetHighlightTexture():SetBlendMode("ADD")
+	row.delist:SetScript("OnClick", LeaveQueue)
 	row:RegisterForClicks("RightButtonUp")
 	row:SetScript("OnClick", function(self) OpenMenu(self, self.listing) end)
 	W.Tooltip(row, function(self, tip)
@@ -393,6 +431,7 @@ local function CreateRow(p, i)
 		button:SetScript("OnEnter", function() row.hover:Show() end)
 		button:SetScript("OnLeave", function() row.hover:Hide() end)
 	end
+	W.Tooltip(row.delist, function(_, tip) tip:AddLine("Leave queue") end)
 	row:EnableMouseWheel(true)
 	row:SetScript("OnMouseWheel", function(_, delta) p.scroll:SetValue(p.scroll:GetValue() - delta) end)
 	return row
@@ -412,7 +451,7 @@ local function AddProgress(items, l, r, g, b)
 		if need > 0 then
 			local text = have .. "/" .. need
 			items[#items + 1] = { icon = role.key }
-			items[#items + 1] = have >= need and { text, 0.13, 1, 0.13, gap = 7 } or { text, r, g, b, gap = 7 }
+			items[#items + 1] = have >= need and { text, 0.13, 1, 0.13, gap = 6 } or { text, r, g, b, gap = 6 }
 		end
 	end
 	return items
@@ -433,7 +472,9 @@ local function FillRow(row, l, mode)
 		row.name.solo:Set(items, 14)
 	end
 	-- Full names while there is room, then short ones
-	row.bgs:Set(l.other and { { l.other, 0.4, 0.73, 1 } } or AddBGs({}, l.bgs, #l.bgs < 3, 0.4, 0.73, 1))
+	local bgs = l.own and { { "Your Listing", 0.25, 0.75, 0.25, gap = 7 } } or {}
+	local room = (group and 1 or 2) - #bgs
+	row.bgs:Set(l.other and { { l.other, 0.4, 0.73, 1 } } or AddBGs(bgs, l.bgs, #l.bgs <= room, 0.4, 0.73, 1))
 	local style = l.playstyle and GetGeneralPlaystyleString and GetGeneralPlaystyleString(l.playstyle) or ""
 	if style ~= "" then
 		row.comment:SetText(style)
@@ -449,10 +490,10 @@ local function FillRow(row, l, mode)
 		for _, role in ipairs(ns.ROLES) do
 			if l.roles:find(role.key, 1, true) then items[#items + 1] = { icon = role.key } end
 		end
-		row.roles.solo:Set(items, 14)
+		row.roles.solo:Set(items, 20)
 	elseif l.need then
 		local items = AddProgress({}, l)
-		row.roles.group:Set(#items > 0 and items or { { "Any role" } }, 14)
+		row.roles.group:Set(#items > 0 and items or { { "Any role" } }, 18)
 		if #l.classes == #ns.CLASSES then
 			classes = { { "Wanted: any class" } }
 		elseif l.classes ~= "" then
@@ -464,8 +505,12 @@ local function FillRow(row, l, mode)
 	end
 	row.classes:Set(classes, 12)
 
-	row.invite:Hide() row.ask:Hide()
+	row.invite:Hide() row.ask:Hide() row.message:Hide() row.delist:Hide()
 	local right = ROW_WIDTH - 6
+	if l.own then
+		Place(row.delist, right)
+		return
+	end
 	if not group then
 		right = Place(row.invite, right)
 	elseif mode == "solo" then
@@ -477,9 +522,11 @@ end
 
 local function CreateList()
 	local p = Page("list")
-	p.title = W.Text(p, "GameFontNormal", 28, 81, 330)
+	p.title = W.Text(p, "GameFontNormal", 28, 81, 240)
+	p.filters = W.Button(p, "Filters", 278, 76, 92, 22, function() UI.filters:SetShown(not UI.filters:IsShown()) UI.Update() end)
 	p.all = W.Check(p, "All battlegrounds", 380, 76, 116, function(on)
 		form.showAll = on
+		wipe(form.filters.bgs)
 		Comm.SearchBlizzard(20)
 		UI.Update()
 	end)
@@ -497,11 +544,7 @@ local function CreateList()
 	p.edit = W.Button(p, "Back", 24, 402, 90, 24, function()
 		UI.ShowPage(Mode() == "solo" and "soloForm" or "groupForm")
 	end)
-	p.leave = W.Button(p, "Leave queue", 116, 402, 110, 24, function()
-		local mode = Mode()
-		ns.Unqueue()
-		UI.ShowPage(mode == "solo" and "soloForm" or "groupForm")
-	end)
+	p.leave = W.Button(p, "Leave queue", 116, 402, 110, 24, LeaveQueue)
 	p.status = W.Strip(p, "GameFontHighlightSmall", 232, 414, 314, "RIGHT")
 	p.refresh = W.IconButton(p, "Interface\\Buttons\\UI-RefreshButton", 526, 73, "Refresh the queue", function(self)
 		ns.RefreshQueue()
@@ -518,7 +561,7 @@ local function UpdateList(p)
 	local kind = listTab
 	local bgs, want
 	if mode == "group" then
-		bgs = ns.active and ns.active.bgs or form.group.bg
+		bgs = ns.active and ns.active.bgs or ns.BGKeys(form.group.bgs, form.group.size)
 		if ns.active then want = ns.active.want end
 	else
 		bgs = ns.active and ns.active.bgs or ""
@@ -527,11 +570,22 @@ local function UpdateList(p)
 		end
 	end
 	if form.showAll or bgs == "" then bgs = nil end
+	local filters = form.filters
+	if next(filters.bgs) then
+		bgs = ""
+		for key in pairs(filters.bgs) do bgs = bgs .. key end
+	end
+	local filtered = 0
+	for _, part in pairs(filters) do if next(part) then filtered = filtered + 1 end end
+	p.filters:SetText(filtered > 0 and ("Filters (%d)"):format(filtered) or "Filters")
 
 	p.title:SetText(kind == "solo" and "Players looking for a group" or "Groups looking for players")
 	p.all:SetChecked(form.showAll)
 
-	local list = ns.GetListings(kind, bgs, kind == "solo" and want or nil)
+	local list = ns.GetListings(kind, bgs, kind == "solo" and want or nil, filters)
+	local others = #list
+	local own = ns.OwnListing() -- always first
+	if own then table.insert(list, 1, own) end
 	p.scroll:SetRange(math.max(0, #list - ROWS))
 	offset = math.min(offset, math.max(0, #list - ROWS))
 	for i, row in ipairs(p.rows) do
@@ -543,8 +597,8 @@ local function UpdateList(p)
 			row:Hide()
 		end
 	end
-	p.empty:SetShown(#list == 0)
-	p.empty:SetText(kind == "solo" and "No solo player in the queue right now." or "No group in the queue right now.")
+	p.empty:SetShown(others == 0)
+	p.empty:SetText(filtered > 0 and "Nobody matches your filters right now." or kind == "solo" and "No solo player in the queue right now." or "No group in the queue right now.")
 
 	p.leave:SetEnabled(ns.active ~= nil)
 	local status = { { "Not in queue" } }
@@ -558,12 +612,97 @@ local function UpdateList(p)
 	elseif ns.active then
 		status = { { "Connecting...", 1, 0.5, 0.13 } }
 	end
-	p.status:Set(status, 13)
+	p.status:Set(status, 16)
 
 	p.tabSolo.text:SetText("Solo players")
 	p.tabGroup.text:SetText("Groups in queue")
 	p.tabSolo:SetActive(listTab == "solo")
 	p.tabGroup:SetActive(listTab == "group")
+end
+
+----------------------------------------------------------------------
+-- Filters: a second window, next to the lists
+----------------------------------------------------------------------
+-- The languages of this region, each once
+local function Languages()
+	local out, seen = {}, {}
+	local locales = C_LFGList and C_LFGList.GetAvailableLanguageSearchFilter and C_LFGList.GetAvailableLanguageSearchFilter() or {}
+	for _, locale in ipairs(#locales > 0 and locales or { GetLocale() }) do
+		local lang = ns.Lang(locale)
+		if ns.LANGUAGES[lang] and not seen[lang] then
+			seen[lang] = true
+			out[#out + 1] = lang
+		end
+	end
+	return out
+end
+
+local function CreateFilters()
+	local f = CreateFrame("Frame", nil, UI.frame, "BackdropTemplate")
+	UI.filters = f
+	f:SetPoint("TOPLEFT", UI.frame, "TOPRIGHT", -36, -12)
+	f:SetBackdrop({
+		bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+		tile = true, tileSize = 32, edgeSize = 24, insets = { left = 6, right = 6, top = 6, bottom = 6 },
+	})
+	f:SetClampedToScreen(true)
+	f:EnableMouse(true)
+	f:Hide()
+	W.Text(f, "GameFontNormalLarge", 18, 17):SetText("Filters")
+	local close = CreateFrame("Button", nil, f)
+	close:SetPoint("TOPRIGHT", -6, -6)
+	close:SetSize(32, 32)
+	close:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+	close:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
+	close:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight")
+	close:GetHighlightTexture():SetBlendMode("ADD")
+	close:SetScript("OnClick", function() f:Hide() end)
+
+	local function Flip(part, key)
+		local ticked = form.filters[part]
+		ticked[key] = not ticked[key] or nil
+		offset = 0
+		pages.list.scroll:SetValue(0)
+		if part == "bgs" then form.showAll = false end
+		Comm.SearchBlizzard(part == "langs" and 0 or 20)
+		UI.Update()
+	end
+	f.parts = { roles = {}, classes = {}, bgs = {}, langs = {} }
+	W.Text(f, "GameFontNormal", 18, 46):SetText("Roles")
+	for i, role in ipairs(ns.ROLES) do
+		f.parts.roles[role.key] = W.RoleToggle(f, role, 18 + (i - 1) * 44, 63, 32, function() Flip("roles", role.key) end)
+	end
+	W.Text(f, "GameFontNormal", 18, 105):SetText("Classes")
+	for i, class in ipairs(ns.CLASSES) do
+		local column, line = (i - 1) % 5, math.floor((i - 1) / 5)
+		f.parts.classes[class.code] = W.ClassToggle(f, class, 18 + column * 39, 122 + line * 35, 29, function() Flip("classes", class.code) end)
+	end
+	W.Text(f, "GameFontNormal", 18, 198):SetText("Battlegrounds")
+	for i, bg in ipairs(ns.BGS) do
+		f.parts.bgs[bg.key] = W.Check(f, bg.name, 16, 211 + (i - 1) * 22, 170, function() Flip("bgs", bg.key) end)
+	end
+	W.Text(f, "GameFontNormal", 18, 286):SetText("Language")
+	local languages = Languages()
+	for i, lang in ipairs(languages) do
+		local column, line = (i - 1) % 2, math.floor((i - 1) / 2)
+		f.parts.langs[lang] = W.Check(f, ns.LANGUAGES[lang], 16 + column * 102, 299 + line * 22, 74, function() Flip("langs", lang) end)
+	end
+	local bottom = 299 + math.ceil(#languages / 2) * 22 + 8
+	f.reset = W.Button(f, "Reset filters", 52, bottom, 130, 22, function()
+		for _, ticked in pairs(form.filters) do wipe(ticked) end
+		Comm.SearchBlizzard(0)
+		UI.Update()
+	end)
+	f:SetSize(234, bottom + 38)
+end
+
+function UI.UpdateFilters()
+	for part, toggles in pairs(UI.filters.parts) do
+		for key, toggle in pairs(toggles) do
+			local set = toggle.SetOn or toggle.SetChecked
+			set(toggle, form.filters[part][key] or false)
+		end
+	end
 end
 
 ----------------------------------------------------------------------
@@ -700,6 +839,8 @@ function UI.Update()
 		if detected ~= spec then -- first display, or talents changed: use the role of the spec
 			detected, form.roles = spec, role
 		end
+		form.roles = form.roles:gsub(".", function(key) return class.roles:find(key, 1, true) and key or "" end)
+		if form.roles == "" then form.roles = role end
 		local c = class.icon
 		page.classIcon:SetTexCoord(c[1] / 256, c[2] / 256, c[3] / 256, c[4] / 256)
 		page.class:SetText(ns.SpecClassText(class, spec))
@@ -708,17 +849,26 @@ function UI.Update()
 		for key, b in pairs(page.roles) do
 			local on = form.roles:find(key, 1, true) ~= nil
 			b:SetOn(on)
+			b:SetLocked(not class.roles:find(key, 1, true))
 			b.label:SetTextColor(unpack(on and W.WHITE or W.GREY))
 		end
 		for key, check in pairs(page.bgs) do
 			UpdateBGCheck(check, ns.BG[key], form.solo.bgs[key])
 		end
 	elseif UI.page == "groupForm" then
-		if not ns.CanPlay(ns.BG[form.group.bg]) then
-			form.group.bg = "W" -- the first one to open
-			form.group.size = math.min(form.group.size, ns.BG.W.max)
+		form.group.size = math.min(form.group.size, MaxGroupSize())
+		if next(form.group.bgs) and ns.BGKeys(form.group.bgs) == "" then -- the first one to open
+			form.group.bgs, form.group.size = { W = true }, math.min(form.group.size, ns.BG.W.max)
 		end
-		for key, check in pairs(page.bgs) do UpdateBGCheck(check, ns.BG[key], form.group.bg == key) end
+		for key, check in pairs(page.bgs) do
+			local bg = ns.BG[key]
+			UpdateBGCheck(check, bg, form.group.bgs[key])
+			if ns.CanPlay(bg) and form.group.size > bg.max then
+				check:SetLocked(true)
+				check:SetChecked(false)
+				check.label:SetText(("%s (up to %d players)"):format(bg.name, bg.max))
+			end
+		end
 		page.size:Update()
 		local need = form.group.need
 		-- A smaller group size takes away DPS first.
@@ -734,6 +884,7 @@ function UI.Update()
 		page.members:SetText(("In your group now: %d"):format(ns.GroupCount()))
 	elseif UI.page == "list" then
 		UpdateList(page)
+		UI.UpdateFilters()
 	end
 end
 
@@ -802,8 +953,10 @@ end
 function UI.Init()
 	form = PREACharDB
 	form.solo = form.solo or { bgs = {}, comment = "" }
-	form.group = form.group or { bg = ns.weekly, size = ns.BG[ns.weekly].max, want = {}, voice = false, voiceText = "", comment = "" }
+	form.group = form.group or { bgs = { [ns.weekly] = true }, size = ns.BG[ns.weekly].max, want = {}, voice = false, voiceText = "", comment = "" }
+	form.filters = form.filters or { roles = {}, classes = {}, bgs = {}, langs = {} }
 	local group = form.group
+	if not group.bgs then group.bgs, group.bg = { [group.bg or ns.weekly] = true }, nil end -- saved before 0.4
 	group.need = group.need or { T = 0, H = 0, D = 0 }
 	if group.blizzard == nil then group.blizzard = true end
 	CreateWindow()
@@ -811,6 +964,7 @@ function UI.Init()
 	CreateSoloForm()
 	CreateGroupForm()
 	CreateList()
+	CreateFilters()
 	CreateSettings()
 	UI.ApplyScale()
 	for _, edit in ipairs({ pages.soloForm.comment, pages.groupForm.comment, pages.groupForm.voiceText }) do

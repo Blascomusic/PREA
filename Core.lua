@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.3.4 beta"
+ns.VERSION = "0.4 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -63,7 +63,7 @@ local function MemberRoles(unit)
 	return name and (knownRoles[NameKey(name .. (second or ""))] or knownRoles[NameKey(name)])
 end
 
--- Counts each member once. A player with two roles fills the one still missing.
+-- Counts each member once. A player with several roles fills the first one still missing.
 function ns.CountRoles(need)
 	local have, flexible, unknown = { T = 0, H = 0, D = 0 }, {}, 0
 	local function Count(unit)
@@ -80,8 +80,11 @@ function ns.CountRoles(need)
 	if not raid then Count("player") end
 	for i = 1, raid and ns.GroupCount() or ns.GroupCount() - 1 do Count((raid and "raid" or "party") .. i) end
 	for _, roles in ipairs(flexible) do
-		local first, second = roles:sub(1, 1), roles:sub(2, 2)
-		local role = have[first] >= need[first] and have[second] < need[second] and second or first
+		local role
+		for key in roles:gmatch(".") do
+			if not role and have[key] < need[key] then role = key end
+		end
+		role = role or roles:sub(1, 1)
 		have[role] = have[role] + 1
 	end
 	return have, unknown
@@ -118,13 +121,10 @@ function ns.QueueSolo(form)
 	if InHomeGroup() then return false, "You are already in a group." end
 	if InBattleground() then return false, "You can't queue from inside a battleground." end
 	if ns.Level() < ns.MIN_LEVEL then return false, "Battlegrounds open at level 10." end
-	local bgs = ""
-	for _, bg in ipairs(ns.BGS) do
-		if form.bgs[bg.key] and ns.CanPlay(bg) then bgs = bgs .. bg.key end
-	end
+	local bgs = ns.BGKeys(form.bgs)
 	if bgs == "" then return false, "Select at least one battleground." end
 	local class, spec = ns.GetPlayerSpec()
-	ns.active = { kind = "solo", class = class.code, spec = spec, roles = form.roles, level = ns.Level(),
+	ns.active = { kind = "solo", class = class.code, spec = spec, roles = form.roles, level = ns.Level(), lang = ns.Lang(GetLocale()),
 		bgs = bgs, comment = form.comment }
 	Comm.UnlistOnBlizzard() -- left over when switching from a group listing
 	Comm.Join(Comm.Broadcast)
@@ -137,9 +137,8 @@ function ns.QueueGroup(form)
 	if ns.GroupCount() >= form.size then
 		return false, ("Your group already has %d players. Choose a bigger size."):format(ns.GroupCount())
 	end
-	if not ns.CanPlay(ns.BG[form.bg]) then
-		return false, ("%s opens at level %d."):format(ns.BG[form.bg].name, ns.BG[form.bg].minLevel)
-	end
+	local bgs = ns.BGKeys(form.bgs, form.size)
+	if bgs == "" then return false, "Select at least one battleground." end
 	local outsider, level = OutsideBracket()
 	if outsider then
 		return false, ("%s is level %d, outside your %s bracket."):format(outsider, level, ns.BracketText(ns.Level()))
@@ -148,12 +147,12 @@ function ns.QueueGroup(form)
 	for _, class in ipairs(ns.CLASSES) do if form.want[class.code] then classes = classes .. class.code end end
 	local need = { T = form.need.T, H = form.need.H, D = form.need.D }
 	local class, spec = ns.GetPlayerSpec()
-	ns.active = { kind = "group", class = class.code, spec = spec, level = ns.Level(),
-		bgs = form.bg, count = ns.GroupCount(), size = form.size,
+	ns.active = { kind = "group", class = class.code, spec = spec, level = ns.Level(), lang = ns.Lang(GetLocale()),
+		bgs = bgs, count = ns.GroupCount(), size = form.size,
 		need = need, have = ns.CountRoles(need), classes = classes,
 		voice = form.voice, voiceText = form.voice and form.voiceText or "", comment = form.comment }
 	ns.active.want = ns.Want(ns.active)
-	if form.blizzard then Comm.ListOnBlizzard(form.bg) else Comm.UnlistOnBlizzard() end
+	if form.blizzard then Comm.ListOnBlizzard(bgs) else Comm.UnlistOnBlizzard() end
 	Comm.Join(Comm.Broadcast)
 	return true
 end
@@ -226,7 +225,7 @@ function ns.OnArrival(l)
 		if l.kind == "solo" then
 			ns.Print(("%s (%s) is looking for a group."):format(l.name, ns.SpecClassText(ns.CLASS[l.class], l.spec)))
 		else
-			ns.Print(("%s's group is looking for players for %s."):format(l.name, ns.BG[l.bgs].name))
+			ns.Print(("%s's group is looking for players for %s."):format(l.name, ns.BGNames(l.bgs)))
 		end
 	end
 	if PREADB.alertSound and GetTime() - lastSound >= SOUND_GAP then
@@ -252,8 +251,37 @@ function ns.Score(listing, want)
 	return score
 end
 
+-- What the player chose in the Filters window. In each part, nothing ticked means everything.
+function ns.PassesFilters(l, filters)
+	if next(filters.bgs) and l.bgs == "" then return false end -- another PvP activity
+	if next(filters.langs) and l.lang and not filters.langs[l.lang] then return false end
+	local function Any(ticked, keys)
+		for key in keys:gmatch(".") do if ticked[key] then return true end end
+		return false
+	end
+	if l.kind == "solo" then
+		return (not next(filters.roles) or Any(filters.roles, l.roles)) and (not next(filters.classes) or filters.classes[l.class] or false)
+	end
+	if not l.need then return true end -- the game's finder doesn't tell who a group is looking for
+	local missing, chosen = "", false
+	for _, role in ipairs(ns.ROLES) do
+		chosen = chosen or l.need[role.key] > 0
+		if l.need[role.key] > l.have[role.key] then missing = missing .. role.key end
+	end
+	return (not next(filters.roles) or not chosen or Any(filters.roles, missing))
+		and (not next(filters.classes) or l.classes == "" or Any(filters.classes, l.classes))
+end
+
+-- Our own listing, to show it in the lists
+function ns.OwnListing()
+	local active = ns.active
+	if not active then return end
+	local name = GetUnitName and GetUnitName("player", true) or UnitName("player")
+	return setmetatable({ own = true, name = name, comment = ns.Clean(active.comment), voiceText = ns.Clean(active.voiceText) }, { __index = active })
+end
+
 -- bgs: battleground keys to keep, or nil for all. want: puts matching players first.
-function ns.GetListings(kind, bgs, want)
+function ns.GetListings(kind, bgs, want, filters)
 	local out, bracket = {}, ns.Bracket(ns.Level())
 	local function Add(listing)
 		if listing.kind ~= kind or ns.IsIgnored(listing.name) then return end
@@ -264,6 +292,7 @@ function ns.GetListings(kind, bgs, want)
 			for key in listing.bgs:gmatch(".") do common = common or bgs:find(key, 1, true) ~= nil end
 			if not common then return end
 		end
+		if filters and not ns.PassesFilters(listing, filters) then return end
 		out[#out + 1] = listing
 	end
 	local known = {}

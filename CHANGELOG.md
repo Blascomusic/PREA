@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4-beta
+
+Everyone needs 0.4 or later: older versions cannot read the new listings.
+
+- Filters window: roles, classes, battlegrounds and language.
+- A group can queue for several battlegrounds. Above 10 players, Warsong Gulch is not available.
+- Your own listing is shown first in the lists, with a button to leave the queue.
+- Solo queue: pick every role your class can play. The other roles are locked.
+- Bigger role icons.
+
 ## 0.3.4-beta
 
 - Bigger cards in the lists, with centred buttons. They turn brown only under the mouse.

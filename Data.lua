@@ -22,16 +22,17 @@ for _, role in ipairs(ns.ROLES) do ns.ROLE[role.key] = role end
 -- "code" is the letter used in addon messages. Never reuse or reorder codes.
 -- Specs are listed in talent-tree order, each with the role it usually plays.
 ns.CLASSES = {
-	{ code = "a", file = "WARRIOR", name = "Warrior", icon = { 0, 64, 0, 64 },       specs = { { "Arms", "D" }, { "Fury", "D" }, { "Protection", "T" } } },
-	{ code = "b", file = "PALADIN", name = "Paladin", icon = { 0, 64, 128, 192 },    specs = { { "Holy", "H" }, { "Protection", "T" }, { "Retribution", "D" } } },
-	{ code = "c", file = "HUNTER",  name = "Hunter",  icon = { 0, 64, 64, 128 },     specs = { { "Beast Mastery", "D" }, { "Marksmanship", "D" }, { "Survival", "D" } } },
-	{ code = "d", file = "ROGUE",   name = "Rogue",   icon = { 127, 190, 0, 64 },    specs = { { "Assassination", "D" }, { "Combat", "D" }, { "Subtlety", "D" } } },
-	{ code = "e", file = "PRIEST",  name = "Priest",  icon = { 127, 190, 64, 128 },  specs = { { "Discipline", "H" }, { "Holy", "H" }, { "Shadow", "D" } } },
-	{ code = "f", file = "SHAMAN",  name = "Shaman",  icon = { 64, 127, 64, 128 },   specs = { { "Elemental", "D" }, { "Enhancement", "D" }, { "Restoration", "H" } } },
-	{ code = "g", file = "MAGE",    name = "Mage",    icon = { 64, 127, 0, 64 },     specs = { { "Arcane", "D" }, { "Fire", "D" }, { "Frost", "D" } } },
-	{ code = "h", file = "WARLOCK", name = "Warlock", icon = { 190, 253, 64, 128 },  specs = { { "Affliction", "D" }, { "Demonology", "D" }, { "Destruction", "D" } } },
-	{ code = "i", file = "DRUID",   name = "Druid",   icon = { 190, 253, 0, 64 },    specs = { { "Balance", "D" }, { "Feral", "D" }, { "Restoration", "H" } } },
+	{ code = "a", file = "WARRIOR", name = "Warrior", roles = "TD", icon = { 0, 64, 0, 64 },       specs = { { "Arms", "D" }, { "Fury", "D" }, { "Protection", "T" } } },
+	{ code = "b", file = "PALADIN", name = "Paladin", roles = "THD", icon = { 0, 64, 128, 192 },    specs = { { "Holy", "H" }, { "Protection", "T" }, { "Retribution", "D" } } },
+	{ code = "c", file = "HUNTER",  name = "Hunter",  roles = "D", icon = { 0, 64, 64, 128 },     specs = { { "Beast Mastery", "D" }, { "Marksmanship", "D" }, { "Survival", "D" } } },
+	{ code = "d", file = "ROGUE",   name = "Rogue",   roles = "D", icon = { 127, 190, 0, 64 },    specs = { { "Assassination", "D" }, { "Combat", "D" }, { "Subtlety", "D" } } },
+	{ code = "e", file = "PRIEST",  name = "Priest",  roles = "HD", icon = { 127, 190, 64, 128 },  specs = { { "Discipline", "H" }, { "Holy", "H" }, { "Shadow", "D" } } },
+	{ code = "f", file = "SHAMAN",  name = "Shaman",  roles = "HD", icon = { 64, 127, 64, 128 },   specs = { { "Elemental", "D" }, { "Enhancement", "D" }, { "Restoration", "H" } } },
+	{ code = "g", file = "MAGE",    name = "Mage",    roles = "D", icon = { 64, 127, 0, 64 },     specs = { { "Arcane", "D" }, { "Fire", "D" }, { "Frost", "D" } } },
+	{ code = "h", file = "WARLOCK", name = "Warlock", roles = "D", icon = { 190, 253, 64, 128 },  specs = { { "Affliction", "D" }, { "Demonology", "D" }, { "Destruction", "D" } } },
+	{ code = "i", file = "DRUID",   name = "Druid",   roles = "THD", icon = { 190, 253, 0, 64 },    specs = { { "Balance", "D" }, { "Feral", "D" }, { "Restoration", "H" } } },
 }
+-- "roles": what the class can do, whatever its talents.
 ns.CLASS, ns.CLASS_BY_FILE = {}, {}
 for _, class in ipairs(ns.CLASSES) do
 	ns.CLASS[class.code] = class
@@ -52,6 +53,36 @@ function ns.BracketText(level)
 	local low = ns.Bracket(level) * 10
 	return low >= 60 and "60" or low .. "-" .. low + 9
 end
+
+-- Keys of the ticked battlegrounds that the player can enter, for groups up to this size.
+function ns.BGKeys(ticked, size)
+	local keys = ""
+	for _, bg in ipairs(ns.BGS) do
+		if ticked[bg.key] and ns.CanPlay(bg) and (size or 0) <= bg.max then keys = keys .. bg.key end
+	end
+	return keys
+end
+
+function ns.BGNames(keys)
+	local names = {}
+	for key in keys:gmatch(".") do names[#names + 1] = ns.BG[key].name end
+	return table.concat(names, ", ")
+end
+
+-- The biggest group that can enter all of these battlegrounds
+function ns.MaxSize(keys)
+	local size = 40
+	for key in keys:gmatch(".") do size = math.min(size, ns.BG[key].max) end
+	return size
+end
+
+----------------------------------------------------------------------
+-- Languages, as two letters: "fr" for a frFR game client
+----------------------------------------------------------------------
+ns.LANGUAGES = { en = "English", fr = "French", de = "German", es = "Spanish", it = "Italian", pt = "Portuguese",
+	ru = "Russian", ko = "Korean", zh = "Chinese" }
+
+function ns.Lang(locale) return locale:sub(1, 2):lower() end
 
 -- During PLAYER_LEVEL_UP, UnitLevel can still return the old level.
 function ns.Level()

@@ -6,7 +6,7 @@
 local _, ns = ...
 
 local PREFIX = "PREABG"
-local VERSION = "4"
+local VERSION = "5"
 local MAX_BYTES = 250
 local HEARTBEAT = 180    -- a listing is sent again this often
 local EXPIRE = 420       -- and forgotten when not heard for this long
@@ -71,10 +71,10 @@ end
 function Comm.Encode(l)
 	local text = HasText(l) and "1" or "0"
 	if l.kind == "solo" then
-		return table.concat({ "S", VERSION, nonce, l.class, l.spec, l.roles, l.level, l.bgs, text }, "~")
+		return table.concat({ "S", VERSION, nonce, l.class, l.spec, l.roles, l.level, l.bgs, l.lang, text }, "~")
 	end
 	return table.concat({ "G", VERSION, nonce, l.class, l.spec, l.level, l.bgs, l.count, l.size,
-		ns.PackRoles(l.need, l.have), l.classes, l.voice and "1" or "0", text }, "~")
+		ns.PackRoles(l.need, l.have), l.classes, l.voice and "1" or "0", l.lang, text }, "~")
 end
 
 function Comm.EncodeText(l)
@@ -101,25 +101,26 @@ end
 local function IsBG(key) return ns.BG[key] end
 local function IsRole(key) return ns.ROLE[key] end
 local function IsClass(key) return ns.CLASS[key] end
+local function Lang(text) return ns.LANGUAGES[text] and text end
 
 -- Everything here comes from other players: anything unexpected drops the message.
 function Comm.Decode(text)
 	local f = {}
 	for field in (text .. "~"):gmatch("([^~]*)~") do f[#f + 1] = ns.Clean(field) end
 	if f[2] ~= VERSION then return end
-	if f[1] == "S" and #f == 9 then
+	if f[1] == "S" and #f == 10 then
 		local l = { kind = "solo", class = f[4], spec = Int(f[5], 0, 3), roles = Keys(f[6], IsRole), level = Int(f[7], 1, 99),
-			bgs = Keys(f[8], IsBG), comment = "" }
-		if ns.CLASS[l.class] and l.spec and l.roles ~= "" and #l.roles <= 2 and l.level and l.bgs ~= "" then return l, f[9] == "1" end
-	elseif f[1] == "G" and #f == 13 then
+			bgs = Keys(f[8], IsBG), lang = Lang(f[9]), comment = "" }
+		if ns.CLASS[l.class] and l.spec and l.roles ~= "" and l.level and l.bgs ~= "" then return l, f[10] == "1" end
+	elseif f[1] == "G" and #f == 14 then
 		local l = { kind = "group", class = f[4], spec = Int(f[5], 0, 3), level = Int(f[6], 1, 99),
 			bgs = Keys(f[7], IsBG), count = Int(f[8], 1, 40), size = Int(f[9], 2, 15),
-			classes = Keys(f[11], IsClass), voice = f[12] == "1", voiceText = "", comment = "" }
+			classes = Keys(f[11], IsClass), voice = f[12] == "1", lang = Lang(f[13]), voiceText = "", comment = "" }
 		l.need, l.have = ns.UnpackRoles(f[10])
-		if l.need and ns.CLASS[l.class] and l.spec and l.level and #l.bgs == 1 and l.count and l.size
-			and l.size <= ns.BG[l.bgs].max and l.count < l.size then
+		if l.need and ns.CLASS[l.class] and l.spec and l.level and l.bgs ~= "" and l.count and l.size
+			and l.size <= ns.MaxSize(l.bgs) and l.count < l.size then
 			l.want = ns.Want(l)
-			return l, f[13] == "1"
+			return l, f[14] == "1"
 		end
 	end
 end
@@ -457,22 +458,24 @@ end
 -- Our own entry in Blizzard's finder. PREACharDB.blizzardListed marks it as ours, so
 -- that an entry the player made by hand is never touched.
 -- Must be called from a click.
-function Comm.ListOnBlizzard(bgKey)
+function Comm.ListOnBlizzard(bgs)
 	if not (C_LFGList and C_LFGList.CreateListing) then return end
 	local exists = C_LFGList.HasActiveEntryInfo()
 	if exists and not PREACharDB.blizzardListed then
 		ns.Print("You already have a listing in Blizzard's Group Finder, so PREA left it as it is.")
 		return
 	end
-	local best, bestLevel
+	local best, bestLevel, activities = {}, {}, {}
 	for _, id in ipairs(C_LFGList.GetAvailableActivities(PVP_CATEGORY) or {}) do
-		if ActivityBG(id) == bgKey then
+		local key = ActivityBG(id)
+		if key and bgs:find(key, 1, true) then
 			local level = C_LFGList.GetActivityInfoTable(id).minLevel or 0
-			if level <= ns.Level() and (not best or level > bestLevel) then best, bestLevel = id, level end
+			if level <= ns.Level() and (not best[key] or level > bestLevel[key]) then best[key], bestLevel[key] = id, level end
 		end
 	end
-	if not best then
-		ns.Print("Blizzard's Group Finder has no activity for this battleground.")
+	for key in bgs:gmatch(".") do activities[#activities + 1] = best[key] end
+	if #activities == 0 then
+		ns.Print("Blizzard's Group Finder has no activity for these battlegrounds.")
 		return
 	end
 	-- Blizzard's own form requires a role and a play style.
@@ -481,7 +484,7 @@ function Comm.ListOnBlizzard(bgKey)
 		local _, _, role = ns.GetPlayerSpec()
 		C_LFGListRoles.SetRoles({ tank = role == "T", healer = role == "H", dps = role == "D" })
 	end
-	local data = { activityIDs = { best }, generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.FunSerious }
+	local data = { activityIDs = activities, generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.FunSerious }
 	PREACharDB.blizzardListed = true
 	UseClick()
 	if exists then
@@ -517,11 +520,15 @@ function Comm.SearchBlizzard(maxAge)
 	if GetTime() - lastSearch < (maxAge or 2) then return end
 	local ids = C_LFGList.GetAvailableActivities(PVP_CATEGORY)
 	if not ids or #ids == 0 then return end
-	-- The game only searches its own language unless every language is asked for.
+	-- The game only searches its own language unless the others are asked for. It doesn't tell
+	-- the language of a listing, so the language filter has to apply here.
 	local languages
 	if C_LFGList.GetAvailableLanguageSearchFilter then
 		languages = {}
-		for _, language in ipairs(C_LFGList.GetAvailableLanguageSearchFilter()) do languages[language] = true end
+		local wanted = PREACharDB.filters.langs
+		for _, language in ipairs(C_LFGList.GetAvailableLanguageSearchFilter()) do
+			if not next(wanted) or wanted[ns.Lang(language)] then languages[language] = true end
+		end
 	end
 	searching = true
 	lastSearch = GetTime()

@@ -178,6 +178,11 @@ function W.Toggle(parent, x, y, size, file, l, r, t, b, name, onClick)
 		self.icon:SetAlpha(on and 1 or 0.4)
 		self.check:SetShown(on)
 	end
+	function o:SetLocked(locked)
+		self:SetEnabled(not locked)
+		self.icon:SetDesaturated(locked)
+		if locked then self.icon:SetAlpha(0.2) end
+	end
 	o:SetScript("OnClick", function()
 		W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
 		onClick()
