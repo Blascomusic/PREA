@@ -123,8 +123,8 @@ function W.Tooltip(owner, fill)
 end
 
 -- Red vanilla button
-function W.Button(parent, text, x, y, w, h, onClick)
-	local b = CreateFrame("Button", nil, parent)
+function W.Button(parent, text, x, y, w, h, onClick, template)
+	local b = CreateFrame("Button", nil, parent, template)
 	b:SetPoint("TOPLEFT", x, -y)
 	b:SetSize(w, h)
 	local function State(set, get, file)
@@ -141,7 +141,8 @@ function W.Button(parent, text, x, y, w, h, onClick)
 	b:SetHighlightFontObject(small and "GameFontHighlightSmall" or "GameFontHighlight")
 	b:SetDisabledFontObject(small and "GameFontDisableSmall" or "GameFontDisable")
 	b:SetText(text)
-	b:SetScript("OnClick", function(self)
+	-- A secure button keeps its own click, ours comes after.
+	b[template and "HookScript" or "SetScript"](b, "OnClick", function(self)
 		W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
 		onClick(self)
 	end)

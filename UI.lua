@@ -876,6 +876,7 @@ local ABOUT = {
 	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 1 },
 	{ "GameFontHighlight", "|cffffd100/preatimer|r - Show or hide the battleground timers.", 1 },
 	{ "GameFontHighlight", "|cffffd100/preabuff|r - Show or hide the buffs you miss before a battleground.", 1 },
+	{ "GameFontHighlight", "|cffffd100/preacalls|r - Show or hide the battleground calls.", 1 },
 	{ "GameFontHighlight", "|cffffd100/prea status|r - Show how many PREA users you can reach.", 1 },
 	{ "GameFontDisableSmall", "Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment.", 5 },
 }
@@ -971,15 +972,24 @@ local function CreateSettings()
 			tool.frame:Fade()
 		end)
 	end
-	W.Text(p.tools, "GameFontNormalLarge", 44, 88):SetText("Enemy health bars")
-	Option("enemyList", "Show in Battleground", 44, 108, 220, ns.Enemies)
-	Option("enemy10", "10 players", 64, 131, 90, ns.Enemies)
-	Option("enemy15", "15 players", 190, 131, 90, ns.Enemies)
-	Option("enemyPercent", "Health percentage", 316, 131, 150, ns.Enemies)
-	W.Button(p.tools, "Preview", 456, 108, 90, 20, ns.Enemies.Toggle)
-	Sliders("enemy", 160, ns.Enemies)
-	W.Text(p.tools, "GameFontHighlight", 48, 192):SetText("Target priority message")
-	p.priority = W.Edit(p.tools, "Focus {name}", 236, 186, WIDTH - 54 - 236, 60, function(text)
+	-- One part for each tool: its name, its box and its preview on a line, then its sliders
+	local function Tool(title, y, option, label, tool, help)
+		W.Text(p.tools, "GameFontNormalLarge", 44, y):SetText(title)
+		Option(option, label, 206, y - 4, 220, tool)
+		W.Button(p.tools, "Preview", 456, y - 2, 90, 20, tool.Toggle)
+		W.Tooltip(p.toggles[option], function(_, tip)
+			tip:AddLine(title)
+			tip:AddLine(help, 1, 1, 1, true)
+		end)
+	end
+	Tool("Enemy health bars", 88, "enemyList", "Show in Battleground", ns.Enemies,
+		"The enemy team, with the health of the players your team sees. Click a player to target them, right click for more.")
+	Option("enemy10", "10 players", 44, 108, 90, ns.Enemies)
+	Option("enemy15", "15 players", 170, 108, 90, ns.Enemies)
+	Option("enemyPercent", "Health percentage", 296, 108, 150, ns.Enemies)
+	Sliders("enemy", 134, ns.Enemies)
+	W.Text(p.tools, "GameFontHighlight", 48, 163):SetText("Target priority message")
+	p.priority = W.Edit(p.tools, "Focus {name}", 236, 157, WIDTH - 54 - 236, 60, function(text)
 		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
 		ns.Enemies.Apply()
 	end)
@@ -987,22 +997,15 @@ local function CreateSettings()
 		tip:AddLine("Target priority message")
 		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
 	end)
-	W.Text(p.tools, "GameFontNormalLarge", 44, 222):SetText("Timers")
-	Option("timers", "Show in Battleground", 44, 242, 220, ns.Timers)
-	W.Button(p.tools, "Preview", 456, 242, 90, 20, ns.Timers.Toggle)
-	Sliders("timer", 271, ns.Timers)
-	W.Tooltip(p.toggles.timers, function(_, tip)
-		tip:AddLine("Timers")
-		tip:AddLine("Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.", 1, 1, 1, true)
-	end)
-	W.Text(p.tools, "GameFontNormalLarge", 44, 306):SetText("Missing buffs")
-	Option("buffs", "Show in the battleground lobby", 44, 326, 250, ns.Buffs)
-	W.Tooltip(p.toggles.buffs, function(_, tip)
-		tip:AddLine("Missing buffs")
-		tip:AddLine("The buffs you don't have yet, among those the classes of your team can give. The window closes when the battleground starts.", 1, 1, 1, true)
-	end)
-	W.Button(p.tools, "Preview", 456, 326, 90, 20, ns.Buffs.Toggle)
-	Sliders("buff", 355, ns.Buffs)
+	Tool("Timers", 200, "timers", "Show in Battleground", ns.Timers,
+		"Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack.")
+	Sliders("timer", 224, ns.Timers)
+	Tool("Missing buffs", 262, "buffs", "Show in the battleground lobby", ns.Buffs,
+		"The buffs you don't have yet, among those the classes of your team can give. The window closes when the battleground starts.")
+	Sliders("buff", 286, ns.Buffs)
+	Tool("Calls", 324, "calls", "Show in Battleground", ns.Calls,
+		"One click tells the battleground chat that enemies are coming or that all is safe, for each base and for your flag carrier. Not in Alterac Valley.")
+	Sliders("call", 348, ns.Calls)
 	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
@@ -1173,6 +1176,7 @@ local function CreateMinimapButton()
 			root:CreateButton(ns.Enemies.frame:IsShown() and "Hide enemies" or "Show enemies", ns.Enemies.Toggle)
 			root:CreateButton(ns.Timers.frame:IsShown() and "Hide timers" or "Show timers", ns.Timers.Toggle)
 			root:CreateButton(ns.Buffs.frame:IsShown() and "Hide missing buffs" or "Show missing buffs", ns.Buffs.Toggle)
+			root:CreateButton(ns.Calls.frame:IsShown() and "Hide calls" or "Show calls", ns.Calls.Toggle)
 			root:CreateButton("Settings", function() ShowSettings("settings") end)
 			root:CreateButton("About", function() ShowSettings("about") end)
 		end)

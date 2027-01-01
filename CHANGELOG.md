@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.5-beta
+
+- Calls: a small window with "Call inc" and "Safe" buttons for each base (Arathi Basin, Darkspear Islands) and for your flag carrier (Warsong Gulch, Darkspear Islands). One click writes "inc Farm" or "Farm safe" in the battleground chat. `/preacalls`, minimap menu, size and opacity in Settings.
+- Settings: the Battleground page is more compact.
+
 ## 0.9.4-beta
 
 - Missing buffs: before a battleground starts, a small window lists the buffs you still miss, among those the classes of your team can give: Power Word: Fortitude, Arcane Intellect, Mark of the Wild and a paladin blessing. `/preabuff`, minimap menu, size and opacity in Settings.
