@@ -208,7 +208,7 @@ function W.RoleCounter(parent, role, x, y, onChange)
 		b:SetDisabledTexture("Interface\\Buttons\\UI-" .. kind .. "Button-Disabled")
 		b:SetScript("OnClick", function()
 			W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-			onChange(delta)
+			onChange(IsShiftKeyDown() and delta * 5 or delta)
 		end)
 		return b
 	end
@@ -220,7 +220,10 @@ function W.RoleCounter(parent, role, x, y, onChange)
 		self.plus:SetEnabled(canAdd)
 	end
 	o:EnableMouse(true)
-	W.Tooltip(o, function(_, tip) tip:AddLine(role.name) end)
+	W.Tooltip(o, function(_, tip)
+		tip:AddLine(role.name)
+		tip:AddLine("Hold Shift and click: 5 at a time", 1, 1, 1)
+	end)
 	return o
 end
 

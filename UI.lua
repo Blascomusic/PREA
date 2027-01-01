@@ -207,11 +207,11 @@ local function CreateSoloForm()
 	W.Text(p, "GameFontNormalLarge", 40, 179):SetText("Battlegrounds you want to play")
 	p.bgs = {}
 	for i, bg in ipairs(ns.BGS) do
-		p.bgs[bg.key] = W.Check(p, "", 40, 200 + (i - 1) * 26, 400, function(on) form.solo.bgs[bg.key] = on or nil end)
+		p.bgs[bg.key] = W.Check(p, "", 40, 198 + (i - 1) * 24, 400, function(on) form.solo.bgs[bg.key] = on or nil end)
 	end
 
-	W.Text(p, "GameFontNormalLarge", 40, 291):SetText("Comment")
-	p.comment = W.Edit(p, "Rank, gear, availability...", 38, 312, WIDTH - 92, 120, function(text) form.solo.comment = text end)
+	W.Text(p, "GameFontNormalLarge", 40, 302):SetText("Comment")
+	p.comment = W.Edit(p, "Rank, gear, availability...", 38, 323, WIDTH - 92, 120, function(text) form.solo.comment = text end)
 
 	W.Button(p, "Back", 30, 400, 100, 24, function() UI.ShowPage("home") end)
 	W.Button(p, "Find a group", WIDTH - 54 - 160, 400, 160, 24, function()
@@ -235,7 +235,7 @@ local function CreateGroupForm()
 	W.Text(p, "GameFontNormalLarge", 40, 89):SetText("Battlegrounds")
 	p.bgs = {}
 	for i, bg in ipairs(ns.BGS) do
-		p.bgs[bg.key] = W.Check(p, "", 40, 110 + (i - 1) * 26, 320, function(on)
+		p.bgs[bg.key] = W.Check(p, "", 40, 106 + (i - 1) * 21, 320, function(on)
 			form.group.bgs[bg.key] = on or nil
 			Comm.SearchBlizzard(20)
 			UI.Update()
@@ -245,7 +245,9 @@ local function CreateGroupForm()
 	W.Text(p, "GameFontNormalLarge", 400, 89):SetText("Group size")
 	p.size = W.Dropdown(p, 400, 108, 146, function()
 		local items = {}
-		for n = 2, MaxGroupSize() do items[#items + 1] = { value = n, text = n .. " players" } end
+		for n = 2, MaxGroupSize() do
+			if n <= 15 or n % 5 == 0 then items[#items + 1] = { value = n, text = n .. " players" } end
+		end
 		return items
 	end, function(n) return form.group.size == n end, function(n)
 		form.group.size = n
@@ -253,11 +255,14 @@ local function CreateGroupForm()
 		for _, bg in ipairs(ns.BGS) do
 			if n > bg.max then form.group.bgs[bg.key] = nil end
 		end
-		if not next(form.group.bgs) then form.group.bgs[n <= ns.BG.W.max and "W" or "A"] = true end
+		if not next(form.group.bgs) then form.group.bgs[n <= ns.BG.W.max and "W" or n <= ns.BG.A.max and "A" or "V"] = true end
 		UI.Update()
 	end,
 	function() return form.group.size .. " players" end)
-	p.members = W.Text(p, "GameFontHighlightSmall", 404, 146, 142)
+	p.members = W.Text(p, "GameFontHighlightSmall", 404, 142, 142)
+	p.alterac = W.Text(p, "GameFontDisableSmall", 404, 157, 142)
+	p.alterac:SetWordWrap(true)
+	p.alterac:SetText("Alterac: the game may only let 5 players queue together.")
 
 	W.Text(p, "GameFontNormalLarge", 40, 193):SetText("I'm looking for")
 	W.Text(p, "GameFontDisableSmall", 172, 198):SetText("(optional - roles count the whole group, you included)")
@@ -271,7 +276,9 @@ local function CreateGroupForm()
 	local roles = W.Box(p, "Roles", 38, 212, 198, 80)
 	for i, role in ipairs(ns.ROLES) do
 		p.need[role.key] = W.RoleCounter(roles, role, 10 + (i - 1) * 61, 24, function(delta)
-			form.group.need[role.key] = form.group.need[role.key] + delta
+			local need = form.group.need
+			local room = form.group.size - (need.T + need.H + need.D)
+			need[role.key] = math.max(0, need[role.key] + math.min(delta, room))
 			Comm.SearchBlizzard(20)
 			UI.Update()
 		end)
@@ -493,7 +500,12 @@ local function FillRow(row, l, mode)
 		row.roles.solo:Set(items, 20)
 	elseif l.need then
 		local items = AddProgress({}, l)
-		row.roles.group:Set(#items > 0 and items or { { "Any role" } }, 18)
+		local long = 0
+		for _, item in ipairs(items) do long = long + (item[1] and #item[1] or 0) end
+		if long > 12 then -- two-digit numbers need room
+			for _, item in ipairs(items) do item.gap = item.icon and 2 or 4 end
+		end
+		row.roles.group:Set(#items > 0 and items or { { "Any role" } }, long > 12 and 15 or 18)
 		if #l.classes == #ns.CLASSES then
 			classes = { { "Wanted: any class" } }
 		elseif l.classes ~= "" then
@@ -523,8 +535,8 @@ end
 local function CreateList()
 	local p = Page("list")
 	p.title = W.Text(p, "GameFontNormal", 28, 81, 240)
-	p.filters = W.Button(p, "Filters", 278, 76, 92, 22, function() UI.filters:SetShown(not UI.filters:IsShown()) UI.Update() end)
-	p.all = W.Check(p, "All battlegrounds", 380, 76, 116, function(on)
+	p.filters = W.Button(p, "Filters", 430, 76, 92, 22, function() UI.filters:SetShown(not UI.filters:IsShown()) UI.Update() end)
+	p.all = W.Check(p, "All battlegrounds", 296, 76, 104, function(on)
 		form.showAll = on
 		wipe(form.filters.bgs)
 		Comm.SearchBlizzard(20)
@@ -637,6 +649,8 @@ local function Languages()
 	return out
 end
 
+local FILTERS_HEIGHT = 427 -- ends at the bottom edge of the main window
+
 local function CreateFilters()
 	local f = CreateFrame("Frame", nil, UI.frame, "BackdropTemplate")
 	UI.filters = f
@@ -670,30 +684,29 @@ local function CreateFilters()
 	f.parts = { roles = {}, classes = {}, bgs = {}, langs = {} }
 	W.Text(f, "GameFontNormal", 18, 46):SetText("Roles")
 	for i, role in ipairs(ns.ROLES) do
-		f.parts.roles[role.key] = W.RoleToggle(f, role, 18 + (i - 1) * 44, 63, 32, function() Flip("roles", role.key) end)
+		f.parts.roles[role.key] = W.RoleToggle(f, role, 18 + (i - 1) * 44, 61, 32, function() Flip("roles", role.key) end)
 	end
-	W.Text(f, "GameFontNormal", 18, 105):SetText("Classes")
+	W.Text(f, "GameFontNormal", 18, 99):SetText("Classes")
 	for i, class in ipairs(ns.CLASSES) do
 		local column, line = (i - 1) % 5, math.floor((i - 1) / 5)
-		f.parts.classes[class.code] = W.ClassToggle(f, class, 18 + column * 39, 122 + line * 35, 29, function() Flip("classes", class.code) end)
+		f.parts.classes[class.code] = W.ClassToggle(f, class, 18 + column * 39, 114 + line * 33, 29, function() Flip("classes", class.code) end)
 	end
-	W.Text(f, "GameFontNormal", 18, 198):SetText("Battlegrounds")
+	W.Text(f, "GameFontNormal", 18, 184):SetText("Battlegrounds")
 	for i, bg in ipairs(ns.BGS) do
-		f.parts.bgs[bg.key] = W.Check(f, bg.name, 16, 211 + (i - 1) * 22, 170, function() Flip("bgs", bg.key) end)
+		f.parts.bgs[bg.key] = W.Check(f, bg.name, 16, 196 + (i - 1) * 20, 170, function() Flip("bgs", bg.key) end)
 	end
-	W.Text(f, "GameFontNormal", 18, 286):SetText("Language")
+	W.Text(f, "GameFontNormal", 18, 281):SetText("Language")
 	local languages = Languages()
 	for i, lang in ipairs(languages) do
 		local column, line = (i - 1) % 2, math.floor((i - 1) / 2)
-		f.parts.langs[lang] = W.Check(f, ns.LANGUAGES[lang], 16 + column * 102, 299 + line * 22, 74, function() Flip("langs", lang) end)
+		f.parts.langs[lang] = W.Check(f, ns.LANGUAGES[lang], 16 + column * 102, 293 + line * 20, 74, function() Flip("langs", lang) end)
 	end
-	local bottom = 299 + math.ceil(#languages / 2) * 22 + 8
-	f.reset = W.Button(f, "Reset filters", 52, bottom, 130, 22, function()
+	f.reset = W.Button(f, "Reset filters", 52, FILTERS_HEIGHT - 40, 130, 22, function()
 		for _, ticked in pairs(form.filters) do wipe(ticked) end
 		Comm.SearchBlizzard(0)
 		UI.Update()
 	end)
-	f:SetSize(234, bottom + 38)
+	f:SetSize(234, FILTERS_HEIGHT)
 end
 
 function UI.UpdateFilters()
@@ -870,6 +883,7 @@ function UI.Update()
 			end
 		end
 		page.size:Update()
+		page.alterac:SetShown(form.group.bgs.V and ns.CanPlay(ns.BG.V) and form.group.size > 5 or false)
 		local need = form.group.need
 		-- A smaller group size takes away DPS first.
 		for _, key in ipairs({ "D", "T", "H" }) do

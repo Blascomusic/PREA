@@ -114,7 +114,7 @@ function Comm.Decode(text)
 		if ns.CLASS[l.class] and l.spec and l.roles ~= "" and l.level and l.bgs ~= "" then return l, f[10] == "1" end
 	elseif f[1] == "G" and #f == 14 then
 		local l = { kind = "group", class = f[4], spec = Int(f[5], 0, 3), level = Int(f[6], 1, 99),
-			bgs = Keys(f[7], IsBG), count = Int(f[8], 1, 40), size = Int(f[9], 2, 15),
+			bgs = Keys(f[7], IsBG), count = Int(f[8], 1, 40), size = Int(f[9], 2, 40),
 			classes = Keys(f[11], IsClass), voice = f[12] == "1", lang = Lang(f[13]), voiceText = "", comment = "" }
 		l.need, l.have = ns.UnpackRoles(f[10])
 		if l.need and ns.CLASS[l.class] and l.spec and l.level and l.bgs ~= "" and l.count and l.size

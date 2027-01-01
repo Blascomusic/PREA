@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1-beta
+
+- Alterac Valley, for groups of up to 40 players. Levels 51 to 60 see each other there.
+- Hold Shift and click + or - to change a role by 5.
+- The Filters button is next to Refresh, and its window lines up with the main one.
+
 ## 0.4-beta
 
 Everyone needs 0.4 or later: older versions cannot read the new listings.

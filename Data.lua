@@ -7,6 +7,7 @@ ns.BGS = {
 	{ key = "W", name = "Warsong Gulch",     short = "WSG", max = 10, minLevel = 10, maps = { [489] = true, [2106] = true }, match = { "warsong", "chanteguerre", "kriegshymnen" } },
 	{ key = "A", name = "Arathi Basin",      short = "AB",  max = 15, minLevel = 20, maps = { [529] = true, [2107] = true }, match = { "arathi" } },
 	{ key = "D", name = "Darkspear Islands", short = "DI",  max = 15, minLevel = 30, maps = {}, match = { "darkspear", "sombrelance", "dunkelspeer", "lanza negra" } },
+	{ key = "V", name = "Alterac Valley",    short = "AV",  max = 40, minLevel = 51, maps = { [30] = true }, match = { "alterac", "альтерак", "Альтерак" } },
 }
 ns.BG = {}
 for _, bg in ipairs(ns.BGS) do ns.BG[bg.key] = bg end
@@ -83,6 +84,14 @@ ns.LANGUAGES = { en = "English", fr = "French", de = "German", es = "Spanish", i
 	ru = "Russian", ko = "Korean", zh = "Chinese" }
 
 function ns.Lang(locale) return locale:sub(1, 2):lower() end
+
+-- The battlegrounds among these keys where players of both levels meet. Everywhere the level
+-- brackets apply, except in Alterac Valley: levels 51 to 60 play together there.
+function ns.SharedBGs(keys, levelA, levelB)
+	if ns.Bracket(levelA) == ns.Bracket(levelB) then return keys end
+	local open = math.min(levelA, levelB) >= ns.BG.V.minLevel
+	return open and keys:find("V", 1, true) and "V" or ""
+end
 
 -- During PLAYER_LEVEL_UP, UnitLevel can still return the old level.
 function ns.Level()

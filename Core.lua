@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.4 beta"
+ns.VERSION = "0.4.1 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -32,12 +32,12 @@ local function InBattleground()
 end
 
 -- Everyone must be in the same level bracket to enter a battleground together.
-local function OutsideBracket()
+local function OutsideBracket(bgs)
 	if not InHomeGroup() then return end
 	local prefix = IsInRaid(LE_PARTY_CATEGORY_HOME) and "raid" or "party"
 	for i = 1, ns.GroupCount() do
 		local level = UnitLevel(prefix .. i) or 0 -- 0 or less when unknown
-		if level > 0 and ns.Bracket(level) ~= ns.Bracket(ns.Level()) then return (UnitName(prefix .. i)), level end
+		if level > 0 and ns.SharedBGs(bgs, level, ns.Level()) ~= bgs then return (UnitName(prefix .. i)), level end
 	end
 end
 
@@ -139,7 +139,7 @@ function ns.QueueGroup(form)
 	end
 	local bgs = ns.BGKeys(form.bgs, form.size)
 	if bgs == "" then return false, "Select at least one battleground." end
-	local outsider, level = OutsideBracket()
+	local outsider, level = OutsideBracket(bgs)
 	if outsider then
 		return false, ("%s is level %d, outside your %s bracket."):format(outsider, level, ns.BracketText(ns.Level()))
 	end
@@ -209,9 +209,9 @@ end
 
 local function Interesting(l)
 	local active = ns.active
-	if not active or l.kind == active.kind or l.kind == "group" and l.count < 2 or ns.Bracket(l.level) ~= ns.Bracket(ns.Level()) or ns.IsIgnored(l.name) then return false end
+	if not active or l.kind == active.kind or l.kind == "group" and l.count < 2 or ns.IsIgnored(l.name) then return false end
 	local common = false
-	for key in l.bgs:gmatch(".") do common = common or active.bgs:find(key, 1, true) ~= nil end
+	for key in ns.SharedBGs(l.bgs, l.level, ns.Level()):gmatch(".") do common = common or active.bgs:find(key, 1, true) ~= nil end
 	return common and (active.kind == "solo" or active.want == "" or ns.Score(l, active.want) > 0)
 end
 
@@ -282,14 +282,18 @@ end
 
 -- bgs: battleground keys to keep, or nil for all. want: puts matching players first.
 function ns.GetListings(kind, bgs, want, filters)
-	local out, bracket = {}, ns.Bracket(ns.Level())
+	local out = {}
 	local function Add(listing)
 		if listing.kind ~= kind or ns.IsIgnored(listing.name) then return end
 		if kind == "group" and listing.count < 2 then return end -- a leader still alone is not a group yet
-		if listing.level > 0 and ns.Bracket(listing.level) ~= bracket then return end -- 0 when the game doesn't tell
-		if bgs and listing.bgs ~= "" then
+		local keys = listing.bgs
+		if listing.level > 0 and ns.Bracket(listing.level) ~= ns.Bracket(ns.Level()) then -- 0 when the game doesn't tell
+			keys = ns.SharedBGs(keys, listing.level, ns.Level())
+			if keys == "" then return end
+		end
+		if bgs and keys ~= "" then
 			local common = false
-			for key in listing.bgs:gmatch(".") do common = common or bgs:find(key, 1, true) ~= nil end
+			for key in keys:gmatch(".") do common = common or bgs:find(key, 1, true) ~= nil end
 			if not common then return end
 		end
 		if filters and not ns.PassesFilters(listing, filters) then return end
