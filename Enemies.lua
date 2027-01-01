@@ -100,6 +100,16 @@ local function Wanted()
 	return PREADB.enemyList and PREADB["enemy" .. size]
 end
 
+-- Size 1 is the normal window, 100 is twice as big. The top left corner stays where it is.
+local function Resize()
+	local scale = 1 + (PREADB.enemySize - 1) / 99
+	local place = PREADB.enemyPlace or { 20, -220 }
+	frame:SetScale(scale)
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", place[1] / scale, place[2] / scale)
+	frame.size = PREADB.enemySize
+end
+
 local function Apply()
 	if InCombatLockdown() then
 		pending = true
@@ -107,6 +117,7 @@ local function Apply()
 		return
 	end
 	pending = false
+	if frame.size ~= PREADB.enemySize then Resize() end
 	local count = math.min(#roster, MAX_ROWS)
 	wipe(rowOf)
 	menu:Hide()
@@ -344,8 +355,7 @@ function Enemies.Init()
 	frame:SetBackdrop(W.BOX)
 	frame:SetBackdropColor(0, 0, 0, 0.75)
 	frame:SetBackdropBorderColor(0.6, 0.6, 0.6)
-	local place = PREADB.enemyPlace or { 20, -220 }
-	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", place[1], place[2])
+	Resize()
 	frame:Hide()
 	frame:RegisterForDrag("LeftButton")
 	frame:SetScript("OnDragStart", function(self)
@@ -354,7 +364,8 @@ function Enemies.Init()
 	frame:SetScript("OnDragStop", function(self)
 		if InCombatLockdown() then return end
 		self:StopMovingOrSizing()
-		PREADB.enemyPlace = { self:GetLeft(), self:GetTop() - UIParent:GetHeight() }
+		local scale = self:GetScale()
+		PREADB.enemyPlace = { self:GetLeft() * scale, self:GetTop() * scale - UIParent:GetHeight() }
 	end)
 	frame.title = W.Text(frame, "GameFontNormalSmall", 8, 7, WIDTH - 24)
 	frame.empty = W.Text(frame, "GameFontDisableSmall", 8, TOP + 2, WIDTH - 8)

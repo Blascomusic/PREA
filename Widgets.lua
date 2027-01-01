@@ -460,5 +460,29 @@ function W.ScrollBar(parent, x, y, h, onChange)
 	return s
 end
 
+-- Vanilla slider from 1 to 100%, with its value on the right
+function W.Slider(parent, x, y, w, onChange)
+	local s = CreateFrame("Slider", nil, parent, "BackdropTemplate")
+	s:SetPoint("TOPLEFT", x, -y)
+	s:SetSize(w, 17)
+	s:SetOrientation("HORIZONTAL")
+	s:SetBackdrop({
+		bgFile = "Interface\\Buttons\\UI-SliderBar-Background", edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
+		tile = true, tileSize = 8, edgeSize = 8, insets = { left = 3, right = 3, top = 6, bottom = 6 },
+	})
+	s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+	s:GetThumbTexture():SetSize(32, 32)
+	s:SetMinMaxValues(1, 100)
+	s:SetValueStep(1)
+	s:SetObeyStepOnDrag(true)
+	s.text = W.Text(s, "GameFontHighlightSmall", w + 6, 3)
+	s:SetScript("OnValueChanged", function(self, value)
+		value = math.floor(value + 0.5)
+		self.text:SetText(value .. "%")
+		onChange(value)
+	end)
+	return s
+end
+
 W.GOLD, W.WHITE, W.GREY = GOLD, WHITE, GREY
 W.CLASS_SHEET = CLASS_SHEET

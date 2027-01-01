@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.5-beta
+
+- Settings: a slider for the size of the enemy window, up to twice as big.
+
 ## 0.7.4-beta
 
 - Group form: the Languages title no longer runs under its menu.
