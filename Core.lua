@@ -2,7 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.7.1 beta"
+ns.VERSION = "0.7.2 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -124,7 +124,7 @@ function ns.QueueSolo(form)
 	local bgs = ns.BGKeys(form.bgs)
 	if bgs == "" then return false, "Select at least one battleground." end
 	local class, spec = ns.GetPlayerSpec()
-	ns.active = { kind = "solo", class = class.code, spec = spec, roles = form.roles, level = ns.Level(), lang = ns.Lang(GetLocale()),
+	ns.active = { kind = "solo", class = class.code, spec = spec, roles = form.roles, level = ns.Level(), lang = PREACharDB.lang,
 		bgs = bgs, comment = form.comment }
 	Comm.UnlistOnBlizzard() -- left over when switching from a group listing
 	Comm.Join(Comm.Broadcast)
@@ -147,7 +147,7 @@ function ns.QueueGroup(form)
 	for _, class in ipairs(ns.CLASSES) do if form.want[class.code] then classes = classes .. class.code end end
 	local need = { T = form.need.T, H = form.need.H, D = form.need.D }
 	local class, spec = ns.GetPlayerSpec()
-	ns.active = { kind = "group", class = class.code, spec = spec, level = ns.Level(), lang = ns.Lang(GetLocale()),
+	ns.active = { kind = "group", class = class.code, spec = spec, level = ns.Level(), lang = PREACharDB.lang,
 		bgs = bgs, count = ns.GroupCount(), size = form.size,
 		need = need, have = ns.CountRoles(need), classes = classes,
 		voice = form.voice, voiceText = form.voice and form.voiceText or "", comment = form.comment }

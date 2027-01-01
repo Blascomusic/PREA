@@ -171,6 +171,28 @@ local function CreateHome()
 	W.Button(p, "Recent players", (WIDTH - 24 - 150) / 2, 400, 150, 24, function() ToggleSide(UI.recent) end)
 end
 
+-- The languages of this region, English and the others, each once
+local function Languages()
+	local out, seen = { "en" }, { en = true }
+	local locales = C_LFGList and C_LFGList.GetAvailableLanguageSearchFilter and C_LFGList.GetAvailableLanguageSearchFilter() or {}
+	for _, locale in ipairs(#locales > 0 and locales or { GetLocale() }) do
+		local lang = ns.Lang(locale)
+		if ns.LANGUAGES[lang] and not seen[lang] then
+			seen[lang] = true
+			out[#out + 1] = lang
+		end
+	end
+	return out
+end
+
+local function LanguageDropdown(p, x, y, w)
+	return W.Dropdown(p, x, y, w, function()
+		local items = {}
+		for _, lang in ipairs(Languages()) do items[#items + 1] = { value = lang, text = ns.LANGUAGES[lang] } end
+		return items
+	end, function(lang) return form.lang == lang end, function(lang) form.lang = lang end, function() return ns.LANGUAGES[form.lang] end)
+end
+
 ----------------------------------------------------------------------
 -- Page 2a: solo form
 ----------------------------------------------------------------------
@@ -207,8 +229,11 @@ local function CreateSoloForm()
 	W.Text(p, "GameFontNormalLarge", 40, 179):SetText("Battlegrounds you want to play")
 	p.bgs = {}
 	for i, bg in ipairs(ns.BGS) do
-		p.bgs[bg.key] = W.Check(p, "", 40, 198 + (i - 1) * 24, 400, function(on) form.solo.bgs[bg.key] = on or nil end)
+		p.bgs[bg.key] = W.Check(p, "", 40, 198 + (i - 1) * 24, 320, function(on) form.solo.bgs[bg.key] = on or nil end)
 	end
+
+	W.Text(p, "GameFontNormalLarge", 400, 179):SetText("Your language")
+	p.lang = LanguageDropdown(p, 400, 198, 146)
 
 	W.Text(p, "GameFontNormalLarge", 40, 302):SetText("Comment")
 	p.comment = W.Edit(p, "Rank, gear, availability...", 38, 323, WIDTH - 92, 120, function(text) form.solo.comment = text end)
@@ -287,7 +312,9 @@ local function CreateGroupForm()
 		form.group.voice = on
 		UI.Update()
 	end)
-	p.voiceText = W.Edit(p, "Discord, TeamSpeak, in-game voice...", 160, 298, WIDTH - 214, 40, function(text) form.group.voiceText = text end)
+	p.voiceText = W.Edit(p, "Discord, in-game voice...", 160, 298, 200, 40, function(text) form.group.voiceText = text end)
+	W.Text(p, "GameFontNormalLarge", 372, 302):SetText("Language")
+	p.lang = LanguageDropdown(p, 444, 295, 102)
 	W.Text(p, "GameFontNormalLarge", 64, 333):SetText("Comment")
 	p.comment = W.Edit(p, "Start time, strategy, requirements...", 160, 329, WIDTH - 214, 120, function(text) form.group.comment = text end)
 	p.blizzard = W.Check(p, "Also list my group in Blizzard's Group Finder", 38, 362, 400, function(on) form.group.blizzard = on end)
@@ -624,20 +651,6 @@ end
 ----------------------------------------------------------------------
 -- Filters: a second window, next to the lists
 ----------------------------------------------------------------------
--- The languages of this region, each once
-local function Languages()
-	local out, seen = {}, {}
-	local locales = C_LFGList and C_LFGList.GetAvailableLanguageSearchFilter and C_LFGList.GetAvailableLanguageSearchFilter() or {}
-	for _, locale in ipairs(#locales > 0 and locales or { GetLocale() }) do
-		local lang = ns.Lang(locale)
-		if ns.LANGUAGES[lang] and not seen[lang] then
-			seen[lang] = true
-			out[#out + 1] = lang
-		end
-	end
-	return out
-end
-
 local SIDE_HEIGHT = 427 -- ends at the bottom edge of the main window
 
 -- A smaller window attached to the right side of the main one
@@ -666,12 +679,28 @@ function ToggleSide(window)
 	UI.Update()
 end
 
+-- Every language is ticked at first. That is saved as an empty list, so a new language stays visible.
+local function FlipLanguage(ticked, key)
+	local all = Languages()
+	if not next(ticked) then
+		for _, lang in ipairs(all) do ticked[lang] = true end
+	end
+	ticked[key] = not ticked[key] or nil
+	if not next(ticked) then ticked.en = true end -- none left: English
+	for _, lang in ipairs(all) do if not ticked[lang] then return end end
+	wipe(ticked)
+end
+
 local function CreateFilters()
 	local f = SideWindow("Filters", 234)
 	UI.filters = f
 	local function Flip(part, key)
 		local ticked = form.filters[part]
-		ticked[key] = not ticked[key] or nil
+		if part == "langs" then
+			FlipLanguage(ticked, key)
+		else
+			ticked[key] = not ticked[key] or nil
+		end
 		offset = 0
 		pages.list.scroll:SetValue(0)
 		if part == "bgs" then form.showAll = false end
@@ -709,7 +738,7 @@ function UI.UpdateFilters()
 	for part, toggles in pairs(UI.filters.parts) do
 		for key, toggle in pairs(toggles) do
 			local set = toggle.SetOn or toggle.SetChecked
-			set(toggle, form.filters[part][key] or false)
+			set(toggle, form.filters[part][key] or part == "langs" and not next(form.filters.langs) or false)
 		end
 	end
 end
@@ -962,6 +991,7 @@ function UI.Update()
 		page.classIcon:SetTexCoord(c[1] / 256, c[2] / 256, c[3] / 256, c[4] / 256)
 		page.class:SetText(ns.SpecClassText(class, spec))
 		page.class:SetTextColor(W.ClassColor(class.code))
+		page.lang:Update()
 		page.detected:SetText(spec > 0 and "Detected from your talents" or "No talent points spent yet")
 		for key, b in pairs(page.roles) do
 			local on = form.roles:find(key, 1, true) ~= nil
@@ -987,6 +1017,7 @@ function UI.Update()
 			end
 		end
 		page.size:Update()
+		page.lang:Update()
 		local need = form.group.need
 		-- A smaller group size takes away DPS first.
 		for _, key in ipairs({ "D", "T", "H" }) do
@@ -1073,6 +1104,7 @@ function UI.Init()
 	form.solo = form.solo or { bgs = {}, comment = "" }
 	form.group = form.group or { bgs = { [ns.weekly] = true }, size = ns.BG[ns.weekly].max, want = {}, voice = false, voiceText = "", comment = "" }
 	form.filters = form.filters or { roles = {}, classes = {}, bgs = {}, langs = {} }
+	if not ns.LANGUAGES[form.lang] then form.lang = "en" end
 	local group = form.group
 	if not group.bgs then group.bgs, group.bg = { [group.bg or ns.weekly] = true }, nil end -- saved before 0.4
 	group.need = group.need or { T = 0, H = 0, D = 0 }

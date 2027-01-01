@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2-beta
+
+- Choose your language when you queue solo, or the language of your group. English by default.
+- Language filter: every language is ticked at first. Untick the ones you don't want to see.
+
 ## 0.7.1-beta
 
 - Right click an enemy health bar for a menu: Target, Set Focus, and Send target priority. The last one writes "Focus" and the name in the battleground chat, for the raid leader and assistants. You can change the text in Settings.
