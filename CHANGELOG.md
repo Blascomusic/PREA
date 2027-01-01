@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1-beta
+
+- Battleground timers: the icons of the bases are sharp and complete, at every window size.
+
 ## 0.9-beta
 
 - Battleground timers: who holds each base, captures in progress, the flag, and who wins when. For Arathi Basin and Darkspear Islands. In Alterac Valley, graveyards and towers under attack. `/preatimer`, the minimap menu or Settings show or hide them.

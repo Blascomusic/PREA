@@ -6,7 +6,8 @@ local W = ns.W
 local Timers = {}
 ns.Timers = Timers
 
-local WIDTH, ROW_HEIGHT, TOP = 158, 17, 22
+local WIDTH, ROW_HEIGHT, TOP = 162, 20, 22
+local CELL = 18 -- the icons of the map are squares of 18 pixels, 14 in a row, in an image of 256 x 512
 local MAX_ROWS = 12
 local SCORE_WIDGET = 7467 -- the score bars at the top of the screen
 local FLAG_BACK = 23 -- seconds before the flag returns after a capture
@@ -170,7 +171,8 @@ local function WinText(now)
 end
 
 local function Fill(row, icon, text, color, time, part)
-	row.icon:SetTexCoord(C_Minimap.GetPOITextureCoords(icon))
+	local x, y = icon % 14 * CELL, math.floor(icon / 14) * CELL
+	row.icon:SetTexCoord(x / 256, (x + CELL) / 256, y / 512, (y + CELL) / 512)
 	row.text:SetText(text)
 	row.text:SetTextColor(color[1], color[2], color[3])
 	row.time:SetText(time)
@@ -296,7 +298,21 @@ function Timers.Toggle()
 	Apply()
 end
 
-function Timers.Resize() frame:Resize() end
+-- These icons are tiny: they are only sharp when each of their pixels covers a whole number of screen pixels.
+local function FitIcons()
+	local _, height = GetPhysicalScreenSize()
+	local pixels = frame:GetEffectiveScale() * height / 768 -- screen pixels in one unit
+	local size = math.max(1, math.floor((ROW_HEIGHT + 0.5) * pixels / CELL)) * CELL / pixels
+	for _, row in ipairs(frame.rows) do
+		row.icon:SetSize(size, size)
+		row.icon:SetPoint("TOPLEFT", (ROW_HEIGHT - size) / 2, -(ROW_HEIGHT - size) / 2)
+	end
+end
+
+function Timers.Resize()
+	frame:Resize()
+	FitIcons()
+end
 
 -- A setting changed
 function Timers.OnSetting()
@@ -314,18 +330,19 @@ function Timers.Init()
 		local row = CreateFrame("Frame", nil, frame)
 		frame.rows[i] = row
 		row:SetSize(WIDTH, ROW_HEIGHT)
-		row.icon = W.Texture(row, "ARTWORK", "Interface\\Minimap\\POIIcons", 1, 1, 15, 15)
+		row.icon = W.Texture(row, "ARTWORK", "Interface\\Minimap\\POIIcons", 0, 0, CELL, CELL)
+		row.icon:SetTexture("Interface\\Minimap\\POIIcons", nil, nil, "NEAREST")
 		local bar = CreateFrame("StatusBar", nil, row)
 		row.bar = bar
-		bar:SetPoint("TOPLEFT", 18, -1)
-		bar:SetSize(WIDTH - 18, ROW_HEIGHT - 2)
+		bar:SetPoint("TOPLEFT", 22, -2)
+		bar:SetSize(WIDTH - 22, ROW_HEIGHT - 4)
 		bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
 		bar:SetMinMaxValues(0, 1)
 		local over = CreateFrame("Frame", nil, row) -- the texts stay above the bar
 		over:SetAllPoints(row)
 		over:SetFrameLevel(bar:GetFrameLevel() + 1)
-		row.text = W.Text(over, "GameFontHighlightSmallOutline", 21, 3, WIDTH - 54)
-		row.time = W.Text(over, "GameFontHighlightSmallOutline", WIDTH - 36, 3, 33, "RIGHT")
+		row.text = W.Text(over, "GameFontHighlightSmallOutline", 25, 4, WIDTH - 58)
+		row.time = W.Text(over, "GameFontHighlightSmallOutline", WIDTH - 36, 4, 33, "RIGHT")
 		row:Hide()
 	end
 	-- Without a background, only the texts and the icons are left.
@@ -333,10 +350,16 @@ function Timers.Init()
 		for _, row in ipairs(self.rows) do row.bar:SetAlpha(strength) end
 	end
 	frame:Fade()
+	FitIcons()
+	frame:RegisterEvent("UI_SCALE_CHANGED")
+	frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	frame:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_ENTERING_WORLD" then
 			CheckZone()
+			FitIcons()
+		elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
+			FitIcons()
 		elseif game and not preview then
 			ReadBases()
 			Paint()
