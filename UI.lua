@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- The window: choice, two forms, and the lists.
 local _, ns = ...
+local L = ns.L
 local W, Comm = ns.W, ns.Comm
 local UI = {}
 ns.UI = UI
@@ -15,14 +16,14 @@ local listTab = "solo" -- which list is open
 local offset = 0
 
 local function BGLabel(bg)
-	return bg.name .. (ns.weekly == bg.key and "  " .. W.STAR .. " |cffffd100Battleground of the week|r" or "")
+	return bg.name .. (ns.weekly == bg.key and "  " .. W.STAR .. " |cffffd100" .. L["Battleground of the week"] .. "|r" or "")
 end
 
 -- Battlegrounds above the player's level are greyed out.
 local function UpdateBGCheck(check, bg, checked)
 	local open = ns.CanPlay(bg)
 	check:SetLocked(not open)
-	check.label:SetText(open and BGLabel(bg) or ("%s (level %d)"):format(bg.name, bg.minLevel))
+	check.label:SetText(open and BGLabel(bg) or L["%s (level %d)"]:format(bg.name, bg.minLevel))
 	check:SetChecked(open and checked)
 end
 
@@ -80,11 +81,11 @@ local function CreateWindow()
 	f.title:SetText("PREA")
 	f.weekly = W.Strip(f, "GameFontHighlight", 80, 46, WIDTH - 170, "CENTER")
 	f.bracket = W.Text(f, "GameFontNormalSmall", 80, 57, WIDTH - 170, "CENTER")
-	W.IconButton(f, "Interface\\Buttons\\UI-OptionsButton", WIDTH - 72, 39, "About and settings", function()
+	W.IconButton(f, "Interface\\Buttons\\UI-OptionsButton", WIDTH - 72, 39, L["About and settings"], function()
 		UI.ShowPage(UI.page == "settings" and UI.lastPage or "settings")
 	end)
 
-	f.recent = W.IconButton(f, "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon", WIDTH - 102, 39, "Recent players", function() ToggleSide(UI.recent) end)
+	f.recent = W.IconButton(f, "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon", WIDTH - 102, 39, L["Recent players"], function() ToggleSide(UI.recent) end)
 	f.recent.icon:ClearAllPoints() -- this image has wide margins
 	f.recent.icon:SetPoint("TOPLEFT", 3, -3)
 	f.recent.icon:SetSize(22, 22)
@@ -163,8 +164,8 @@ local function CreateHome()
 			UI.ShowPage(page)
 		end)
 	end
-	Choice(244, "Queue solo", "solo", "soloForm")
-	Choice(282, "Create a group", "group", "groupForm")
+	Choice(244, L["Queue solo"], "solo", "soloForm")
+	Choice(282, L["Create a group"], "group", "groupForm")
 end
 
 -- The languages of this region, English and the others, each once
@@ -219,12 +220,12 @@ end
 
 local function CreateSoloForm()
 	local p = Page("soloForm")
-	W.Text(p, "GameFontNormalLarge", 40, 89):SetText("Your character")
+	W.Text(p, "GameFontNormalLarge", 40, 89, 290):SetText(L["Your character"])
 	p.classIcon = W.Texture(p, "ARTWORK", W.CLASS_SHEET, 40, 112, 36, 36)
 	p.class = W.Text(p, "GameFontNormalLarge", 86, 112, 240)
 	p.detected = W.Text(p, "GameFontDisableSmall", 86, 134, 230)
 
-	W.Text(p, "GameFontNormalLarge", 340, 89):SetText("Your roles")
+	W.Text(p, "GameFontNormalLarge", 340, 89, 206):SetText(L["Your roles"])
 	p.roles = {}
 	for i, role in ipairs(ns.ROLES) do
 		local b = W.RoleToggle(p, role, 340 + (i - 1) * 62, 112, 36, function()
@@ -236,20 +237,20 @@ local function CreateSoloForm()
 		p.roles[role.key] = b
 	end
 
-	W.Text(p, "GameFontNormalLarge", 40, 179):SetText("Battlegrounds you want to play")
+	W.Text(p, "GameFontNormalLarge", 40, 179, 350):SetText(L["Battlegrounds you want to play"])
 	p.bgs = {}
 	for i, bg in ipairs(ns.BGS) do
 		p.bgs[bg.key] = W.Check(p, "", 40, 198 + (i - 1) * 24, 320, function(on) form.solo.bgs[bg.key] = on or nil end)
 	end
 
-	W.Text(p, "GameFontNormalLarge", 400, 179):SetText("Languages")
+	W.Text(p, "GameFontNormalLarge", 400, 179, 146):SetText(L["Languages"])
 	p.lang = LanguageDropdown(p, 400, 198, 146)
 
-	W.Text(p, "GameFontNormalLarge", 40, 302):SetText("Comment")
-	p.comment = W.Edit(p, "Rank, gear, availability...", 38, 323, WIDTH - 92, 120, function(text) form.solo.comment = text end)
+	W.Text(p, "GameFontNormalLarge", 40, 302):SetText(L["Comment"])
+	p.comment = W.Edit(p, L["Rank, gear, availability..."], 38, 323, WIDTH - 92, 120, function(text) form.solo.comment = text end)
 
-	W.Button(p, "Back", 30, 400, 100, 24, function() UI.ShowPage("home") end)
-	W.Button(p, "Find a group", WIDTH - 54 - 160, 400, 160, 24, function()
+	W.Button(p, L["Back"], 30, 400, 100, 24, function() UI.ShowPage("home") end)
+	W.Button(p, L["Find a group"], WIDTH - 54 - 160, 400, 160, 24, function()
 		Submit(ns.QueueSolo, { bgs = form.solo.bgs, roles = form.roles, comment = form.solo.comment })
 	end)
 end
@@ -267,7 +268,7 @@ end
 
 local function CreateGroupForm()
 	local p = Page("groupForm")
-	W.Text(p, "GameFontNormalLarge", 40, 89):SetText("Battlegrounds")
+	W.Text(p, "GameFontNormalLarge", 40, 89):SetText(L["Battlegrounds"])
 	p.bgs = {}
 	for i, bg in ipairs(ns.BGS) do
 		p.bgs[bg.key] = W.Check(p, "", 40, 106 + (i - 1) * 21, 320, function(on)
@@ -277,10 +278,10 @@ local function CreateGroupForm()
 		end)
 	end
 
-	W.Text(p, "GameFontNormalLarge", 400, 89):SetText("Group size")
+	W.Text(p, "GameFontNormalLarge", 400, 89, 146):SetText(L["Group size"])
 	p.size = W.Dropdown(p, 400, 108, 146, function()
 		local items = {}
-		for n = 2, MaxGroupSize() do items[#items + 1] = { value = n, text = n .. " players" } end
+		for n = 2, MaxGroupSize() do items[#items + 1] = { value = n, text = L["%d players"]:format(n) } end
 		return items
 	end, function(n) return form.group.size == n end, function(n)
 		form.group.size = n
@@ -291,11 +292,11 @@ local function CreateGroupForm()
 		if not next(form.group.bgs) then form.group.bgs[n <= ns.BG.W.max and "W" or "A"] = true end
 		UI.Update()
 	end,
-	function() return form.group.size .. " players" end)
+	function() return L["%d players"]:format(form.group.size) end)
 	p.members = W.Text(p, "GameFontHighlightSmall", 404, 146, 142)
 
-	W.Text(p, "GameFontNormalLarge", 40, 193):SetText("I'm looking for")
-	W.Text(p, "GameFontDisableSmall", 172, 198):SetText("(optional - roles count the whole group, you included)")
+	W.Text(p, "GameFontNormalLarge", 40, 193, 126):SetText(L["I'm looking for"])
+	W.Text(p, "GameFontDisableSmall", 172, 198, 374):SetText(L["(optional - roles count the whole group, you included)"])
 	local function ToggleWant(key)
 		form.group.want[key] = not form.group.want[key] or nil
 		Comm.SearchBlizzard(20)
@@ -303,7 +304,7 @@ local function CreateGroupForm()
 	end
 	p.want = {}
 	p.need = {}
-	local roles = W.Box(p, "Roles", 38, 212, 198, 80)
+	local roles = W.Box(p, L["Roles"], 38, 212, 198, 80)
 	for i, role in ipairs(ns.ROLES) do
 		p.need[role.key] = W.RoleCounter(roles, role, 10 + (i - 1) * 61, 24, function(delta)
 			local need = form.group.need
@@ -313,34 +314,34 @@ local function CreateGroupForm()
 			UI.Update()
 		end)
 	end
-	local classes = W.Box(p, "Classes", 242, 212, 304, 80)
+	local classes = W.Box(p, L["Classes"], 242, 212, 304, 80)
 	for i, class in ipairs(ns.CLASSES) do
 		p.want[class.code] = W.ClassToggle(classes, class, 9 + (i - 1) * 32, 32, 28, function() ToggleWant(class.code) end)
 	end
 
-	p.voice = W.Check(p, "Voice chat", 38, 299, 90, function(on)
+	p.voice = W.Check(p, L["Voice chat"], 38, 299, 90, function(on)
 		form.group.voice = on
 		UI.Update()
 	end)
-	p.voiceText = W.Edit(p, "Discord, in-game voice...", 160, 298, 200, 40, function(text) form.group.voiceText = text end)
-	W.Text(p, "GameFontNormal", 370, 304):SetText("Languages")
+	p.voiceText = W.Edit(p, L["Discord, in-game voice..."], 160, 298, 200, 40, function(text) form.group.voiceText = text end)
+	W.Text(p, "GameFontNormal", 370, 304, 72):SetText(L["Languages"])
 	p.lang = LanguageDropdown(p, 444, 295, 102)
-	W.Text(p, "GameFontNormalMed3", 64, 334):SetText("Comment")
-	p.comment = W.Edit(p, "Start time, strategy, requirements...", 160, 329, WIDTH - 214, 120, function(text) form.group.comment = text end)
-	p.blizzard = W.Check(p, "Also list my group in Blizzard's Group Finder", 38, 362, 400, function(on) form.group.blizzard = on end)
-	W.Text(p, "GameFontNormal", 336, 366):SetText("Playstyle")
+	W.Text(p, "GameFontNormalMed3", 64, 334, 92):SetText(L["Comment"])
+	p.comment = W.Edit(p, L["Start time, strategy, requirements..."], 160, 329, WIDTH - 214, 120, function(text) form.group.comment = text end)
+	p.blizzard = W.Check(p, L["Also list my group in Blizzard's Group Finder"], 38, 362, 268, function(on) form.group.blizzard = on end)
+	W.Text(p, "GameFontNormal", 336, 366, 60):SetText(L["Playstyle"])
 	p.playstyle = W.Dropdown(p, 400, 357, 146, function()
 		local items = {}
 		for value = 1, 4 do items[value] = { value = value, text = Playstyle(value) } end
 		return items
 	end, function(value) return form.group.playstyle == value end, function(value) form.group.playstyle = value end, function() return Playstyle(form.group.playstyle) end)
 	W.Tooltip(p.blizzard, function(_, tip)
-		tip:AddLine("Blizzard's Group Finder")
-		tip:AddLine("Players without PREA can find you too. Your comment and the roles you want are only visible in PREA.", 1, 1, 1, true)
+		tip:AddLine(L["Blizzard's Group Finder"])
+		tip:AddLine(L["Players without PREA can find you too. Your comment and the roles you want are only visible in PREA."], 1, 1, 1, true)
 	end)
 
-	W.Button(p, "Back", 30, 400, 100, 24, function() UI.ShowPage("home") end)
-	W.Button(p, "Find Players", WIDTH - 54 - 160, 400, 160, 24, function() Submit(ns.QueueGroup, form.group) end)
+	W.Button(p, L["Back"], 30, 400, 100, 24, function() UI.ShowPage("home") end)
+	W.Button(p, L["Find Players"], WIDTH - 54 - 160, 400, 160, 24, function() Submit(ns.QueueGroup, form.group) end)
 end
 
 ----------------------------------------------------------------------
@@ -350,35 +351,35 @@ local function RowTooltip(row, tip)
 	local l = row.listing
 	if not l then return false end
 	tip:AddLine(l.name, W.ClassColor(l.class))
-	if l.own then tip:AddLine("Your Listing", 0.25, 0.75, 0.25) end
+	if l.own then tip:AddLine(L["Your Listing"], 0.25, 0.75, 0.25) end
 	local class = ns.CLASS[l.class]
 	local spec = l.specText or ns.SpecName(class, l.spec)
-	tip:AddLine((l.level > 0 and ("Level %d "):format(l.level) or "") .. (spec and spec .. " " or "") .. class.name, 1, 1, 1)
+	tip:AddLine((l.level > 0 and L["Level %d"]:format(l.level) .. " " or "") .. (spec and spec .. " " or "") .. class.name, 1, 1, 1)
 	for _, bg in ipairs(ns.BGS) do
 		if l.bgs:find(bg.key, 1, true) then tip:AddLine(BGLabel(bg), 1, 1, 1) end
 	end
 	if l.other then tip:AddLine(l.other, 1, 1, 1) end
 	if l.kind == "group" then
-		tip:AddLine(l.size and ("Players: %d of %d"):format(l.count, l.size) or ("Players: %d"):format(l.count), 1, 1, 1)
+		tip:AddLine(l.size and L["Players: %d of %d"]:format(l.count, l.size) or L["Players: %d"]:format(l.count), 1, 1, 1)
 		for _, role in ipairs(ns.ROLES) do
 			if l.need and l.need[role.key] > 0 then
 				tip:AddLine(("%s %s: %d of %d"):format(W.RoleMarkup(role.key, 18), role.name, l.have[role.key], l.need[role.key]), 1, 1, 1)
 			end
 		end
 		if l.classes and l.classes ~= "" then
-			tip:AddLine("Classes wanted:")
+			tip:AddLine(L["Classes wanted:"])
 			for key in l.classes:gmatch(".") do tip:AddLine(W.ClassMarkup(key, 14) .. " " .. W.Colored(key, ns.CLASS[key].name), 1, 1, 1) end
 		end
-		if l.voice then tip:AddLine("Voice chat: " .. (l.voiceText ~= "" and l.voiceText or "yes"), 0.5, 0.8, 1, true) end
+		if l.voice then tip:AddLine(L["Voice chat"] .. ": " .. (l.voiceText ~= "" and l.voiceText or L["yes"]), 0.5, 0.8, 1, true) end
 	end
-	if l.lang then tip:AddLine((#l.lang > 2 and "Languages: " or "Language: ") .. ns.LanguageText(l.lang), 1, 1, 1, true) end
+	if l.lang then tip:AddLine((#l.lang > 2 and L["Languages"] or L["Language"]) .. ": " .. ns.LanguageText(l.lang), 1, 1, 1, true) end
 	if l.own and l.kind == "group" and l.count < 2 then
-		tip:AddLine("Other players see your group once a second player has joined it.", 1, 0.5, 0.13, true)
+		tip:AddLine(L["Other players see your group once a second player has joined it."], 1, 0.5, 0.13, true)
 	end
 	-- The comment from Blizzard's finder is protected text, so it is shown without being read.
 	if l.blizzard then
 		tip:AddLine(l.comment, 0.8, 0.8, 0.8, true)
-		tip:AddLine("Listed in group finder", 0.5, 0.5, 0.5)
+		tip:AddLine(L["Listed in group finder"], 0.5, 0.5, 0.5)
 	elseif l.comment ~= "" then
 		tip:AddLine(l.comment, 0.8, 0.8, 0.8, true)
 	end
@@ -409,18 +410,18 @@ local function OpenMenu(row, l)
 	MenuUtil.CreateContextMenu(row, function(_, root)
 		root:CreateTitle(l.name)
 		if l.own then
-			root:CreateButton("Leave queue", LeaveQueue)
-			root:CreateButton("Cancel", function() end)
+			root:CreateButton(L["Leave queue"], LeaveQueue)
+			root:CreateButton(L["Cancel"], function() end)
 			return
 		end
-		root:CreateButton("Send message", function() ns.SendMessage(l.name) end)
+		root:CreateButton(L["Send message"], function() ns.SendMessage(l.name) end)
 		if l.kind == "solo" then
-			root:CreateButton("Invite", function() ns.Invite(l.name) end)
+			root:CreateButton(L["Invite"], function() ns.Invite(l.name) end)
 		elseif mode == "solo" then
-			root:CreateButton("Ask for invitation", function() Ask(l) end):SetEnabled(CanAsk(l))
+			root:CreateButton(L["Ask for invitation"], function() Ask(l) end):SetEnabled(CanAsk(l))
 		end
-		root:CreateButton("Ignore", function() C_FriendList.AddIgnore(l.name) end)
-		root:CreateButton("Cancel", function() end)
+		root:CreateButton(L["Ignore"], function() C_FriendList.AddIgnore(l.name) end)
+		root:CreateButton(L["Cancel"], function() end)
 	end)
 end
 
@@ -448,13 +449,13 @@ local function CreateRow(p, i)
 		group = W.Strip(row, "GameFontHighlightSmall", 150, 15, 158),
 	}
 	row.classes = W.Strip(row, "GameFontHighlightSmall", 150, 32, 158)
-	row.message = W.Button(row, "Send message", 0, 0, 90, 20, function() ns.SendMessage(row.listing.name) end)
-	row.invite = W.Button(row, "Invite", 0, 0, 66, 20, function(self)
+	row.message = W.Button(row, L["Send message"], 0, 0, 90, 20, function() ns.SendMessage(row.listing.name) end)
+	row.invite = W.Button(row, L["Invite"], 0, 0, 66, 20, function(self)
 		ns.Invite(row.listing.name)
 		self:Disable()
 		C_Timer.After(5, function() self:Enable() end)
 	end)
-	row.ask = W.Button(row, "Ask for invitation", 0, 0, 108, 20, function() Ask(row.listing) end)
+	row.ask = W.Button(row, L["Ask for invitation"], 0, 0, 108, 20, function() Ask(row.listing) end)
 	row.delist = W.CloseButton(row, 28, LeaveQueue)
 	row:RegisterForClicks("RightButtonUp")
 	row:SetScript("OnClick", function(self) OpenMenu(self, self.listing) end)
@@ -470,7 +471,7 @@ local function CreateRow(p, i)
 		button:SetScript("OnEnter", function() row.hover:Show() end)
 		button:SetScript("OnLeave", function() row.hover:Hide() end)
 	end
-	W.Tooltip(row.delist, function(_, tip) tip:AddLine("Leave queue") end)
+	W.Tooltip(row.delist, function(_, tip) tip:AddLine(L["Leave queue"]) end)
 	row:EnableMouseWheel(true)
 	row:SetScript("OnMouseWheel", function(_, delta) p.scroll:SetValue(p.scroll:GetValue() - delta) end)
 	return row
@@ -506,12 +507,12 @@ local function FillRow(row, l, mode)
 		row.name.group:Set({ { icon = "leader" }, { l.name, r, g, b } }, 12)
 	else
 		local items = { { l.name, r, g, b, gap = 5, keep = 60 } }
-		if l.level > 0 then items[2] = { "Lvl " .. l.level, 0.5, 0.5, 0.5, gap = 4 } end
+		if l.level > 0 then items[2] = { L["Lvl %d"]:format(l.level), 0.5, 0.5, 0.5, gap = 4 } end
 		items[#items + 1] = { icon = l.class }
 		row.name.solo:Set(items, 14)
 	end
 	-- Full names while there is room, then short ones
-	local bgs = l.own and { { "Your Listing", 0.25, 0.75, 0.25, gap = 7 } } or {}
+	local bgs = l.own and { { L["Your Listing"], 0.25, 0.75, 0.25, gap = 7 } } or {}
 	local room = (group and 1 or 2) - #bgs
 	row.bgs:Set(l.other and { { l.other, 0.4, 0.73, 1 } } or AddBGs(bgs, l.bgs, #l.bgs <= room, 0.4, 0.73, 1))
 	local style = Playstyle(l.playstyle)
@@ -528,7 +529,7 @@ local function FillRow(row, l, mode)
 
 	local classes = {}
 	if not group then
-		local items = { { "Roles:", gap = 4 } }
+		local items = { { L["Roles:"], gap = 4 } }
 		for _, role in ipairs(ns.ROLES) do
 			if l.roles:find(role.key, 1, true) then items[#items + 1] = { icon = role.key } end
 		end
@@ -540,15 +541,15 @@ local function FillRow(row, l, mode)
 		if long > 12 then -- two-digit numbers need room
 			for _, item in ipairs(items) do item.gap = item.icon and 2 or 4 end
 		end
-		row.roles.group:Set(#items > 0 and items or { { "Any role" } }, long > 12 and 15 or 18)
+		row.roles.group:Set(#items > 0 and items or { { L["Any role"] } }, long > 12 and 15 or 18)
 		if #l.classes == #ns.CLASSES then
-			classes = { { "Wanted: any class" } }
+			classes = { { L["Wanted: any class"] } }
 		elseif l.classes ~= "" then
-			classes = { { "Wanted:", 1, 0.82, 0, gap = 4 } }
+			classes = { { L["Wanted:"], 1, 0.82, 0, gap = 4 } }
 			for key in l.classes:gmatch(".") do classes[#classes + 1] = { icon = key, gap = 1 } end
 		end
 	else -- the game's finder doesn't tell which roles are missing
-		row.roles.group:Set({ { "Members: " .. l.count } })
+		row.roles.group:Set({ { L["Members: %d"]:format(l.count) } })
 	end
 	row.classes:Set(classes, 12)
 
@@ -570,8 +571,8 @@ end
 local function CreateList()
 	local p = Page("list")
 	p.title = W.Text(p, "GameFontNormal", 28, 81, 240)
-	p.filters = W.Button(p, "Filters", 430, 76, 92, 22, function() ToggleSide(UI.filters) end)
-	p.all = W.Check(p, "All battlegrounds", 296, 76, 104, function(on)
+	p.filters = W.Button(p, L["Filters"], 430, 76, 92, 22, function() ToggleSide(UI.filters) end)
+	p.all = W.Check(p, L["All battlegrounds"], 296, 76, 104, function(on)
 		form.showAll = on
 		wipe(form.filters.bgs)
 		Comm.SearchBlizzard(20)
@@ -588,12 +589,12 @@ local function CreateList()
 	for i = 1, ROWS do p.rows[i] = CreateRow(p, i) end
 	p.empty = W.Text(p, "GameFontDisable", 40, 220, WIDTH - 110, "CENTER")
 
-	p.edit = W.Button(p, "Back", 24, 402, 90, 24, function()
+	p.edit = W.Button(p, L["Back"], 24, 402, 90, 24, function()
 		UI.ShowPage(Mode() == "solo" and "soloForm" or "groupForm")
 	end)
-	p.leave = W.Button(p, "Leave queue", 116, 402, 110, 24, LeaveQueue)
+	p.leave = W.Button(p, L["Leave queue"], 116, 402, 110, 24, LeaveQueue)
 	p.status = W.Strip(p, "GameFontHighlightSmall", 232, 414, 320, "RIGHT")
-	p.refresh = W.IconButton(p, "Interface\\Buttons\\UI-RefreshButton", 526, 73, "Refresh the queue", function(self)
+	p.refresh = W.IconButton(p, "Interface\\Buttons\\UI-RefreshButton", 526, 73, L["Refresh the queue"], function(self)
 		ns.RefreshQueue()
 		self:Disable()
 		C_Timer.After(5, function() self:Enable() end)
@@ -624,9 +625,9 @@ local function UpdateList(p)
 	end
 	local filtered = 0
 	for _, part in pairs(filters) do if next(part) then filtered = filtered + 1 end end
-	p.filters:SetText(filtered > 0 and ("Filters (%d)"):format(filtered) or "Filters")
+	p.filters:SetText(filtered > 0 and L["Filters (%d)"]:format(filtered) or L["Filters"])
 
-	p.title:SetText(kind == "solo" and "Players looking for a group" or "Groups looking for players")
+	p.title:SetText(kind == "solo" and L["Players looking for a group"] or L["Groups looking for players"])
 	p.all:SetChecked(form.showAll)
 
 	local list = ns.GetListings(kind, bgs, kind == "solo" and want or nil, filters)
@@ -646,12 +647,12 @@ local function UpdateList(p)
 		end
 	end
 	p.empty:SetShown(others == 0)
-	p.empty:SetText(filtered > 0 and "Nobody matches your filters right now." or kind == "solo" and "No solo player in the queue right now." or "No group in the queue right now.")
+	p.empty:SetText(filtered > 0 and L["Nobody matches your filters right now."] or kind == "solo" and L["No solo player in the queue right now."] or L["No group in the queue right now."])
 
 	p.leave:SetEnabled(ns.active ~= nil)
-	local status = { { "Not in queue" } }
+	local status = { { L["Not in queue"] } }
 	if ns.active and Comm.ChannelID() then
-		status = AddBGs({ { "In queue:", 0.13, 1, 0.13 } }, ns.active.bgs)
+		status = AddBGs({ { L["In queue:"], 0.13, 1, 0.13 } }, ns.active.bgs)
 		if ns.active.kind == "group" then
 			status[#status].gap = 7
 			status[#status + 1] = { ns.active.count .. "/" .. ns.active.size, gap = 7 }
@@ -662,8 +663,8 @@ local function UpdateList(p)
 	end
 	p.status:Set(status, 16)
 
-	p.tabSolo.text:SetText("Solo players")
-	p.tabGroup.text:SetText("Groups in queue")
+	p.tabSolo.text:SetText(L["Solo players"])
+	p.tabGroup.text:SetText(L["Groups in queue"])
 	p.tabSolo:SetActive(listTab == "solo")
 	p.tabGroup:SetActive(listTab == "group")
 end
@@ -685,7 +686,7 @@ local function SideWindow(title, width)
 	f:SetClampedToScreen(true)
 	f:EnableMouse(true)
 	f:Hide()
-	W.Text(f, "GameFontNormalLarge", 18, 17):SetText(title)
+	W.Text(f, "GameFontNormalLarge", 18, 17, width - 54):SetText(title)
 	W.CloseButton(f, 32, function() f:Hide() end):SetPoint("TOPRIGHT", -6, -6)
 	return f
 end
@@ -712,7 +713,7 @@ local function FlipLanguage(ticked, key)
 end
 
 local function CreateFilters()
-	local f = SideWindow("Filters", 234)
+	local f = SideWindow(L["Filters"], 234)
 	UI.filters = f
 	local function Flip(part, key)
 		local ticked = form.filters[part]
@@ -728,26 +729,26 @@ local function CreateFilters()
 		UI.Update()
 	end
 	f.parts = { roles = {}, classes = {}, bgs = {}, langs = {} }
-	W.Text(f, "GameFontNormal", 18, 46):SetText("Roles")
+	W.Text(f, "GameFontNormal", 18, 46):SetText(L["Roles"])
 	for i, role in ipairs(ns.ROLES) do
 		f.parts.roles[role.key] = W.RoleToggle(f, role, 18 + (i - 1) * 44, 61, 32, function() Flip("roles", role.key) end)
 	end
-	W.Text(f, "GameFontNormal", 18, 99):SetText("Classes")
+	W.Text(f, "GameFontNormal", 18, 99):SetText(L["Classes"])
 	for i, class in ipairs(ns.CLASSES) do
 		local column, line = (i - 1) % 5, math.floor((i - 1) / 5)
 		f.parts.classes[class.code] = W.ClassToggle(f, class, 18 + column * 39, 114 + line * 33, 29, function() Flip("classes", class.code) end)
 	end
-	W.Text(f, "GameFontNormal", 18, 184):SetText("Battlegrounds")
+	W.Text(f, "GameFontNormal", 18, 184):SetText(L["Battlegrounds"])
 	for i, bg in ipairs(ns.BGS) do
 		f.parts.bgs[bg.key] = W.Check(f, bg.name, 16, 196 + (i - 1) * 20, 170, function() Flip("bgs", bg.key) end)
 	end
-	W.Text(f, "GameFontNormal", 18, 281):SetText("Language")
+	W.Text(f, "GameFontNormal", 18, 281):SetText(L["Language"])
 	local languages = Languages()
 	for i, lang in ipairs(languages) do
 		local column, line = (i - 1) % 2, math.floor((i - 1) / 2)
 		f.parts.langs[lang] = W.Check(f, ns.LANGUAGES[lang], 16 + column * 102, 293 + line * 20, 74, function() Flip("langs", lang) end)
 	end
-	f.reset = W.Button(f, "Reset filters", 52, SIDE_HEIGHT - 40, 130, 22, function()
+	f.reset = W.Button(f, L["Reset filters"], 52, SIDE_HEIGHT - 40, 130, 22, function()
 		for _, ticked in pairs(form.filters) do wipe(ticked) end
 		Comm.SearchBlizzard(0)
 		UI.Update()
@@ -773,17 +774,17 @@ local function RecentMenu(row)
 	GameTooltip:Hide()
 	MenuUtil.CreateContextMenu(row, function(_, root)
 		root:CreateTitle(player.name)
-		root:CreateButton("Send message", function() ns.SendMessage(player.name) end)
-		root:CreateButton("Invite", function() ns.Invite(player.name) end)
-		root:CreateButton("Add friend", function() ns.AddFriend(player.name) end):SetEnabled(not ns.IsFriend(player))
-		root:CreateButton("Ignore", function() C_FriendList.AddIgnore(player.name) end)
-		root:CreateButton("Remove from this list", function() ns.ForgetRecent(player.name) end)
-		root:CreateButton("Cancel", function() end)
+		root:CreateButton(L["Send message"], function() ns.SendMessage(player.name) end)
+		root:CreateButton(L["Invite"], function() ns.Invite(player.name) end)
+		root:CreateButton(L["Add friend"], function() ns.AddFriend(player.name) end):SetEnabled(not ns.IsFriend(player))
+		root:CreateButton(L["Ignore"], function() C_FriendList.AddIgnore(player.name) end)
+		root:CreateButton(L["Remove from this list"], function() ns.ForgetRecent(player.name) end)
+		root:CreateButton(L["Cancel"], function() end)
 	end)
 end
 
 local function CreateRecent()
-	local f = SideWindow("Recent players", 300)
+	local f = SideWindow(L["Recent players"], 300)
 	UI.recent = f
 	f.rows = {}
 	for i = 1, RECENT_ROWS do
@@ -795,21 +796,21 @@ local function CreateRecent()
 		row:GetHighlightTexture():SetBlendMode("ADD")
 		row.name = W.Strip(row, "GameFontHighlightSmall", 6, RECENT_HEIGHT / 2, 188)
 		row.friend = W.Text(row, "GameFontDisableSmall", 196, 4, 74, "CENTER")
-		row.friend:SetText("Friend")
-		row.add = W.Button(row, "Add friend", 196, 1, 74, 16, function() ns.AddFriend(row.player.name) end)
+		row.friend:SetText(L["Friend"])
+		row.add = W.Button(row, L["Add friend"], 196, 1, 74, 16, function() ns.AddFriend(row.player.name) end)
 		row:RegisterForClicks("RightButtonUp")
 		row:SetScript("OnClick", RecentMenu)
 		W.Tooltip(row, function(self, tip)
 			local player = self.player
 			tip:AddLine(player.name, W.ClassColor(player.class))
-			tip:AddLine((player.level and ("Level %d "):format(player.level) or "") .. ns.CLASS[player.class].name, 1, 1, 1)
-			tip:AddLine("Last grouped: " .. date("%Y-%m-%d %H:%M", player.time), 1, 1, 1)
-			tip:AddLine("Right click to send a message or invite", 0.5, 0.5, 0.5)
+			tip:AddLine((player.level and L["Level %d"]:format(player.level) .. " " or "") .. ns.CLASS[player.class].name, 1, 1, 1)
+			tip:AddLine(L["Last grouped:"] .. " " .. date("%Y-%m-%d %H:%M", player.time), 1, 1, 1)
+			tip:AddLine(L["Right click to send a message or invite"], 0.5, 0.5, 0.5)
 		end)
 	end
 	f.empty = W.Text(f, "GameFontDisable", 30, 170, 240, "CENTER")
 	f.empty:SetWordWrap(true)
-	f.empty:SetText("Nobody yet. The last 20 players you group with will appear here.")
+	f.empty:SetText(L["Nobody yet. The last 20 players you group with will appear here."])
 end
 
 -- /preafriends
@@ -834,7 +835,7 @@ function UI.UpdateRecent()
 		if player then
 			local r, g, b = W.ClassColor(player.class)
 			local items = { { icon = player.class, gap = 5 }, { player.name, r, g, b, gap = 5, keep = 40 } }
-			if player.level then items[3] = { "Lvl " .. player.level, 0.5, 0.5, 0.5 } end
+			if player.level then items[3] = { L["Lvl %d"]:format(player.level), 0.5, 0.5, 0.5 } end
 			row.name:Set(items, 14)
 			local friend = ns.IsFriend(player)
 			row.friend:SetShown(friend)
@@ -847,7 +848,7 @@ end
 ----------------------------------------------------------------------
 -- Settings
 ----------------------------------------------------------------------
-local SCALES = { { "small", "Small", 0.8 }, { "medium", "Medium", 1 }, { "big", "Big", 1.25 } }
+local SCALES = { { "small", L["Small"], 0.8 }, { "medium", L["Medium"], 1 }, { "big", L["Big"], 1.25 } }
 
 -- Resizes the window around its centre.
 function UI.ApplyScale()
@@ -866,19 +867,19 @@ function UI.ApplyScale()
 end
 
 local ABOUT = {
-	{ "GameFontNormalLarge", "Welcome to PREA, your PvP Premade companion." },
-	{ "GameFontHighlight", "Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together." },
-	{ "GameFontHighlight", "PREA is open source and all your feedback to make it better is appreciated!" },
-	{ "GameFontHighlight", "The addon will be in constant improvement, bringing significant features to make community PvP a thing again." },
-	{ "GameFontNormalLarge", "Commands", 9 },
-	{ "GameFontHighlight", "|cffffd100/prea|r - Open or close the addon." },
-	{ "GameFontHighlight", "|cffffd100/preafriends|r - Open your recent players.", 1 },
-	{ "GameFontHighlight", "|cffffd100/preaen|r - Show or hide the enemy health bars in a battleground.", 1 },
-	{ "GameFontHighlight", "|cffffd100/preatimer|r - Show or hide the battleground timers.", 1 },
-	{ "GameFontHighlight", "|cffffd100/preabuff|r - Show or hide the buffs you miss before a battleground.", 1 },
-	{ "GameFontHighlight", "|cffffd100/preacalls|r - Show or hide the battleground calls.", 1 },
-	{ "GameFontHighlight", "|cffffd100/prea status|r - Show how many PREA users you can reach.", 1 },
-	{ "GameFontDisableSmall", "Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment.", 5 },
+	{ "GameFontNormalLarge", L["Welcome to PREA, your PvP Premade companion."] },
+	{ "GameFontHighlight", L["Because Forever is all about the community, PREA has been created to connect PvP players and create groups to queue battlegrounds together."] },
+	{ "GameFontHighlight", L["PREA is open source and all your feedback to make it better is appreciated!"] },
+	{ "GameFontHighlight", L["The addon will be in constant improvement, bringing significant features to make community PvP a thing again."] },
+	{ "GameFontNormalLarge", L["Commands"], 9 },
+	{ "GameFontHighlight", "|cffffd100/prea|r - " .. L["Open or close the addon."] },
+	{ "GameFontHighlight", "|cffffd100/preafriends|r - " .. L["Open your recent players."], 1 },
+	{ "GameFontHighlight", "|cffffd100/preaen|r - " .. L["Show or hide the enemy health bars in a battleground."], 1 },
+	{ "GameFontHighlight", "|cffffd100/preatimer|r - " .. L["Show or hide the battleground timers."], 1 },
+	{ "GameFontHighlight", "|cffffd100/preabuff|r - " .. L["Show or hide the buffs you miss before a battleground."], 1 },
+	{ "GameFontHighlight", "|cffffd100/preacalls|r - " .. L["Show or hide the battleground calls."], 1 },
+	{ "GameFontHighlight", "|cffffd100/prea status|r - " .. L["Show how many PREA users you can reach."], 1 },
+	{ "GameFontDisableSmall", L["Free and open source (GPL v3). Not affiliated with or endorsed by Blizzard Entertainment."], 5 },
 }
 
 local settingsTab = "settings"
@@ -887,7 +888,7 @@ local function CreateSettings()
 	local p = Page("settings")
 	p.about = CreateFrame("Frame", nil, p)
 	p.about:SetAllPoints(p)
-	local above
+	local above, lines = nil, {}
 	for _, line in ipairs(ABOUT) do
 		local text = W.Text(p.about, line[1], 44, 86, WIDTH - 118)
 		text:SetWordWrap(true)
@@ -898,11 +899,23 @@ local function CreateSettings()
 			text:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -(line[3] or 5))
 		end
 		above = text
+		lines[#lines + 1] = text
 	end
+	-- A long translation gets smaller until the page fits above the link.
+	p.about:SetScript("OnShow", function()
+		for step = 20, 14, -1 do
+			local height = 0
+			for i, text in ipairs(lines) do
+				text:SetTextScale(step / 20)
+				height = height + text:GetStringHeight() + (i > 1 and (ABOUT[i][3] or 5) or 0)
+			end
+			if height <= 258 then break end
+		end
+	end)
 
 	p.options = CreateFrame("Frame", nil, p)
 	p.options:SetAllPoints(p)
-	W.Text(p.options, "GameFontNormalLarge", 44, 88):SetText("Window size")
+	W.Text(p.options, "GameFontNormalLarge", 44, 88, 480):SetText(L["Window size"])
 	p.scales = {}
 	for i, scale in ipairs(SCALES) do
 		p.scales[scale[1]] = W.Check(p.options, scale[2], 44 + (i - 1) * 110, 107, 80, function()
@@ -912,15 +925,15 @@ local function CreateSettings()
 		end, true)
 	end
 
-	W.Text(p.options, "GameFontNormalLarge", 44, 137):SetText("Alerts and sounds")
+	W.Text(p.options, "GameFontNormalLarge", 44, 137, 350):SetText(L["Alerts and sounds"])
 	p.toggles = {}
 	for i, option in ipairs({
-		{ "alertSound", "Sound when a matching player or group joins" },
-		{ "chatAlerts", "Chat line when a matching player or group joins" },
-		{ "uiSounds", "Window sounds: clicks, tabs, opening and closing" },
-		{ "minimap", "Show the minimap button (the red dot for alerts is on it)" },
+		{ "alertSound", L["Sound when a matching player or group joins"] },
+		{ "chatAlerts", L["Chat line when a matching player or group joins"] },
+		{ "uiSounds", L["Window sounds: clicks, tabs, opening and closing"] },
+		{ "minimap", L["Show the minimap button (the red dot for alerts is on it)"] },
 	}) do
-		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 156 + (i - 1) * 23, 460, function(on)
+		p.toggles[option[1]] = W.Check(p.options, option[2], 44, 156 + (i - 1) * 23, i == 1 and 322 or 470, function(on)
 			PREADB[option[1]] = on
 			UI.minimap:SetShown(PREADB.minimap)
 		end)
@@ -941,13 +954,13 @@ local function CreateSettings()
 	end, true)
 	p.tone.silent = true -- only the chosen sound is heard
 
-	W.Text(p.options, "GameFontHighlight", 70, 255):SetText("Ask for invitation message")
+	W.Text(p.options, "GameFontHighlight", 70, 255, 162):SetText(L["Ask for invitation message"])
 	p.ask = W.Edit(p.options, ns.ASK_TEXT, 236, 249, WIDTH - 54 - 236, 100, function(text)
 		PREADB.askText = text:find("%S") and text or ns.ASK_TEXT
 	end)
 	W.Tooltip(p.ask, function(_, tip)
-		tip:AddLine("Ask for invitation message")
-		tip:AddLine("Whispered to the group leader when you click Ask for invitation. {spec} becomes your specialization and class, {bg} the battleground.", 1, 1, 1, true)
+		tip:AddLine(L["Ask for invitation message"])
+		tip:AddLine(L["Whispered to the group leader when you click Ask for invitation. {spec} becomes your specialization and class, {bg} the battleground."], 1, 1, 1, true)
 	end)
 
 	p.tools = CreateFrame("Frame", nil, p)
@@ -961,12 +974,12 @@ local function CreateSettings()
 		end)
 	end
 	local function Sliders(key, y, tool)
-		W.Text(p.tools, "GameFontHighlight", 48, y + 2):SetText("Size")
+		W.Text(p.tools, "GameFontHighlight", 48, y + 2, 34):SetText(L["Size"])
 		UI.sliders[key .. "Size"] = W.Slider(p.tools, 84, y, 150, 1, function(value)
 			PREADB[key .. "Size"] = value
 			tool.Resize()
 		end)
-		W.Text(p.tools, "GameFontHighlight", 290, y + 2):SetText("Opacity")
+		W.Text(p.tools, "GameFontHighlight", 290, y + 2, 56):SetText(L["Opacity"])
 		UI.sliders[key .. "Opacity"] = W.Slider(p.tools, 350, y, 150, 0, function(value)
 			PREADB[key .. "Opacity"] = value
 			tool.frame:Fade()
@@ -974,42 +987,42 @@ local function CreateSettings()
 	end
 	-- One part for each tool: its name, its box and its preview on a line, then its sliders
 	local function Tool(title, y, option, label, tool, help)
-		W.Text(p.tools, "GameFontNormalLarge", 44, y):SetText(title)
+		W.Text(p.tools, "GameFontNormalLarge", 44, y, 158):SetText(title)
 		Option(option, label, 206, y - 4, 220, tool)
-		W.Button(p.tools, "Preview", 456, y - 2, 90, 20, tool.Toggle)
+		W.Button(p.tools, L["Preview"], 456, y - 2, 90, 20, tool.Toggle)
 		W.Tooltip(p.toggles[option], function(_, tip)
 			tip:AddLine(title)
 			tip:AddLine(help, 1, 1, 1, true)
 		end)
 	end
-	Tool("Enemy health bars", 88, "enemyList", "Show in Battleground", ns.Enemies,
-		"The enemy team, with the health of the players your team sees. Click a player to target them, right click for more.")
-	Option("enemy10", "10 players", 44, 108, 90, ns.Enemies)
-	Option("enemy15", "15 players", 170, 108, 90, ns.Enemies)
-	Option("enemyPercent", "Health percentage", 296, 108, 150, ns.Enemies)
+	Tool(L["Enemy health bars"], 88, "enemyList", L["Show in Battleground"], ns.Enemies,
+		L["The enemy team, with the health of the players your team sees. Click a player to target them, right click for more."])
+	Option("enemy10", L["10 players"], 44, 108, 90, ns.Enemies)
+	Option("enemy15", L["15 players"], 170, 108, 90, ns.Enemies)
+	Option("enemyPercent", L["Health percentage"], 296, 108, 150, ns.Enemies)
 	Sliders("enemy", 134, ns.Enemies)
-	W.Text(p.tools, "GameFontHighlight", 48, 163):SetText("Target priority message")
+	W.Text(p.tools, "GameFontHighlight", 48, 163, 184):SetText(L["Target priority message"])
 	p.priority = W.Edit(p.tools, "Focus {name}", 236, 157, WIDTH - 54 - 236, 60, function(text)
 		PREADB.priorityText = text:find("%S") and text or "Focus {name}"
 		ns.Enemies.Apply()
 	end)
 	W.Tooltip(p.priority, function(_, tip)
-		tip:AddLine("Target priority message")
-		tip:AddLine("Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants.", 1, 1, 1, true)
+		tip:AddLine(L["Target priority message"])
+		tip:AddLine(L["Sent to the battleground chat from the right-click menu of an enemy. {name} becomes the enemy's name. Only for the raid leader and assistants."], 1, 1, 1, true)
 	end)
-	Tool("Timers", 200, "timers", "Show in Battleground", ns.Timers,
-		"Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack, and the health of the generals and captains while your team is next to them.")
+	Tool(L["Timers"], 200, "timers", L["Show in Battleground"], ns.Timers,
+		L["Arathi Basin and Darkspear Islands: who holds each base, captures in progress, the flag, and who wins when. Alterac Valley: graveyards and towers under attack, and the health of the generals and captains while your team is next to them."])
 	Sliders("timer", 224, ns.Timers)
-	Tool("Missing buffs", 262, "buffs", "Show in the battleground lobby", ns.Buffs,
-		"The buffs you don't have yet, among those the classes of your team can give. The window closes when the battleground starts.")
+	Tool(L["Missing buffs"], 262, "buffs", L["Show in the battleground lobby"], ns.Buffs,
+		L["The buffs you don't have yet, among those the classes of your team can give. The window closes when the battleground starts."])
 	Sliders("buff", 286, ns.Buffs)
-	Tool("Calls", 324, "calls", "Show in Battleground", ns.Calls,
-		"One click tells the battleground chat that enemies are coming or that all is safe, for each base and for your flag carrier. Not in Alterac Valley.")
+	Tool(L["Calls"], 324, "calls", L["Show in Battleground"], ns.Calls,
+		L["One click tells the battleground chat that enemies are coming or that all is safe, for each base and for your flag carrier. Not in Alterac Valley."])
 	Sliders("call", 348, ns.Calls)
-	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText("Players on your ignore list (/ignore) never show up in PREA.")
+	W.Text(p.options, "GameFontDisableSmall", 48, 290, WIDTH - 120):SetText(L["Players on your ignore list (/ignore) never show up in PREA."])
 
 	if ns.GITHUB ~= "" then -- a link the player can select and copy
-		W.Text(p.about, "GameFontNormalLarge", 44, 352):SetText("Source code and feedback")
+		W.Text(p.about, "GameFontNormalLarge", 44, 352, 480):SetText(L["Source code and feedback"])
 		local link
 		link = W.Edit(p.about, "", 42, 370, WIDTH - 100, 200, function(text)
 			if text ~= ns.GITHUB then link:SetText(ns.GITHUB) end
@@ -1019,8 +1032,8 @@ local function CreateSettings()
 		link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
 	end
 
-	W.Text(p, "GameFontDisableSmall", 240, 408, 306, "RIGHT"):SetText("Version " .. ns.VERSION)
-	W.Button(p, "Back", 30, 400, 100, 24, function() UI.ShowPage(UI.lastPage or "home") end)
+	W.Text(p, "GameFontDisableSmall", 240, 408, 306, "RIGHT"):SetText(L["Version"] .. " " .. ns.VERSION)
+	W.Button(p, L["Back"], 30, 400, 100, 24, function() UI.ShowPage(UI.lastPage or "home") end)
 	-- Same switch as the tabs under the window, but inside it.
 	p.switch = W.Button(p, "", 134, 400, 100, 24, function()
 		settingsTab = settingsTab == "about" and "settings" or "about"
@@ -1034,7 +1047,7 @@ local function CreateSettings()
 		tab.text:SetText(name)
 		return tab
 	end
-	p.tabAbout, p.tabOptions, p.tabTools = Tab(24, "about", "About"), Tab(130, "settings", "Settings"), Tab(236, "tools", "Battleground")
+	p.tabAbout, p.tabOptions, p.tabTools = Tab(24, "about", L["About"]), Tab(130, "settings", L["Settings"]), Tab(236, "tools", L["Battleground"])
 end
 
 ----------------------------------------------------------------------
@@ -1044,9 +1057,9 @@ function UI.Update()
 	local f = UI.frame
 	if not f or not f:IsShown() or not form then return end
 	local weekly = ns.BG[ns.weekly]
-	f.weekly:Set(weekly and { { icon = "star" }, { "Battleground of the week:" }, { weekly.name, 1, 0.82, 0 }, { icon = "star", gap = 0 } } or {}, 13)
+	f.weekly:Set(weekly and { { icon = "star" }, { L["Battleground of the week:"] }, { weekly.name, 1, 0.82, 0 }, { icon = "star", gap = 0 } } or {}, 13)
 	local open = ns.Level() >= ns.MIN_LEVEL
-	f.bracket:SetText(open and ("Level %d - your bracket: %s"):format(ns.Level(), ns.BracketText(ns.Level())) or "Battlegrounds open at level 10")
+	f.bracket:SetText(open and L["Level %d - your bracket: %s"]:format(ns.Level(), ns.BracketText(ns.Level())) or L["Battlegrounds open at level 10"])
 
 	local page = pages[UI.page]
 	if UI.page == "home" then
@@ -1056,7 +1069,7 @@ function UI.Update()
 		page.about:SetShown(settingsTab == "about")
 		page.options:SetShown(settingsTab == "settings")
 		page.tools:SetShown(settingsTab == "tools")
-		page.switch:SetText(settingsTab == "about" and "Settings" or "About")
+		page.switch:SetText(settingsTab == "about" and L["Settings"] or L["About"])
 		page.tabAbout:SetActive(settingsTab == "about")
 		page.tabOptions:SetActive(settingsTab == "settings")
 		page.tabTools:SetActive(settingsTab == "tools")
@@ -1076,7 +1089,7 @@ function UI.Update()
 		page.class:SetText(ns.SpecClassText(class, spec))
 		page.class:SetTextColor(W.ClassColor(class.code))
 		page.lang:Update()
-		page.detected:SetText(spec > 0 and "Detected from your talents" or "No talent points spent yet")
+		page.detected:SetText(spec > 0 and L["Detected from your talents"] or L["No talent points spent yet"])
 		for key, b in pairs(page.roles) do
 			local on = form.roles:find(key, 1, true) ~= nil
 			b:SetOn(on)
@@ -1097,7 +1110,7 @@ function UI.Update()
 			if ns.CanPlay(bg) and form.group.size > bg.max then
 				check:SetLocked(true)
 				check:SetChecked(false)
-				check.label:SetText(("%s (up to %d players)"):format(bg.name, bg.max))
+				check.label:SetText(L["%s (up to %d players)"]:format(bg.name, bg.max))
 			end
 		end
 		page.size:Update()
@@ -1114,7 +1127,7 @@ function UI.Update()
 		page.voice:SetChecked(form.group.voice)
 		page.voiceText:SetEnabled(form.group.voice)
 		page.voiceText:SetAlpha(form.group.voice and 1 or 0.4)
-		page.members:SetText(("In your group now: %d"):format(ns.GroupCount()))
+		page.members:SetText(L["In your group now: %d"]:format(ns.GroupCount()))
 	elseif UI.page == "list" then
 		UpdateList(page)
 		UI.UpdateFilters()
@@ -1172,24 +1185,24 @@ local function CreateMinimapButton()
 		GameTooltip:Hide()
 		MenuUtil.CreateContextMenu(self, function(_, root)
 			root:CreateTitle("PREA")
-			root:CreateButton(UI.frame:IsShown() and "Close PREA" or "Open PREA", UI.Toggle)
-			root:CreateButton(ns.Enemies.frame:IsShown() and "Hide enemies" or "Show enemies", ns.Enemies.Toggle)
-			root:CreateButton(ns.Timers.frame:IsShown() and "Hide timers" or "Show timers", ns.Timers.Toggle)
-			root:CreateButton(ns.Buffs.frame:IsShown() and "Hide missing buffs" or "Show missing buffs", ns.Buffs.Toggle)
-			root:CreateButton(ns.Calls.frame:IsShown() and "Hide calls" or "Show calls", ns.Calls.Toggle)
-			root:CreateButton("Settings", function() ShowSettings("settings") end)
-			root:CreateButton("About", function() ShowSettings("about") end)
+			root:CreateButton(UI.frame:IsShown() and L["Close PREA"] or L["Open PREA"], UI.Toggle)
+			root:CreateButton(ns.Enemies.frame:IsShown() and L["Hide enemies"] or L["Show enemies"], ns.Enemies.Toggle)
+			root:CreateButton(ns.Timers.frame:IsShown() and L["Hide timers"] or L["Show timers"], ns.Timers.Toggle)
+			root:CreateButton(ns.Buffs.frame:IsShown() and L["Hide missing buffs"] or L["Show missing buffs"], ns.Buffs.Toggle)
+			root:CreateButton(ns.Calls.frame:IsShown() and L["Hide calls"] or L["Show calls"], ns.Calls.Toggle)
+			root:CreateButton(L["Settings"], function() ShowSettings("settings") end)
+			root:CreateButton(L["About"], function() ShowSettings("about") end)
 		end)
 	end)
 	W.Tooltip(b, function(_, tip)
 		tip:AddLine("PREA")
 		if #ns.news > 0 then
-			tip:AddLine("New in the queue:", 1, 0.3, 0.3)
+			tip:AddLine(L["New in the queue:"], 1, 0.3, 0.3)
 			for i = 1, math.min(5, #ns.news) do tip:AddLine(ns.news[i], 1, 1, 1) end
-			if #ns.news > 5 then tip:AddLine(("and %d more"):format(#ns.news - 5), 1, 1, 1) end
+			if #ns.news > 5 then tip:AddLine(L["and %d more"]:format(#ns.news - 5), 1, 1, 1) end
 		end
-		tip:AddLine(ns.active and "In queue. Click to open." or "Click to find a premade battleground group.", 1, 1, 1)
-		tip:AddLine("Right-click for the menu.", 0.5, 0.5, 0.5)
+		tip:AddLine(ns.active and L["In queue. Click to open."] or L["Click to find a premade battleground group."], 1, 1, 1)
+		tip:AddLine(L["Right-click for the menu."], 0.5, 0.5, 0.5)
 	end)
 end
 
@@ -1226,8 +1239,8 @@ function UI.Init()
 	UI.ApplyScale()
 	for _, edit in ipairs({ pages.soloForm.comment, pages.groupForm.comment, pages.groupForm.voiceText }) do
 		W.Tooltip(edit, function(_, tip)
-			tip:AddLine("Visible to other players")
-			tip:AddLine("Every PREA user of your faction can read this. Never write a password or personal information.", 1, 1, 1, true)
+			tip:AddLine(L["Visible to other players"])
+			tip:AddLine(L["Every PREA user of your faction can read this. Never write a password or personal information."], 1, 1, 1, true)
 		end)
 	end
 	pages.soloForm.comment:SetText(form.solo.comment)

@@ -2,21 +2,34 @@
 -- Copyright (C) 2026 Blasco
 -- Static data: battlegrounds, classes, specs, and the battleground of the week.
 local _, ns = ...
+local L = ns.L
 
+-- "en" is the English name, used in the messages sent to other players. "name" is the one on screen.
 -- "max" is the biggest group that can queue together: 5 in Alterac Valley, though 40 play on each side.
 ns.BGS = {
-	{ key = "W", name = "Warsong Gulch",     short = "WSG", max = 10, minLevel = 10, maps = { [489] = true, [2106] = true }, match = { "warsong", "chanteguerre", "kriegshymnen" } },
-	{ key = "A", name = "Arathi Basin",      short = "AB",  max = 15, minLevel = 20, maps = { [529] = true, [2107] = true }, match = { "arathi" } },
-	{ key = "D", name = "Darkspear Islands", short = "DI",  max = 15, minLevel = 30, maps = { [2997] = true }, match = { "darkspear", "sombrelance", "dunkelspeer", "lanza negra" } },
-	{ key = "V", name = "Alterac Valley",    short = "AV",  max = 5,  minLevel = 51, maps = { [30] = true }, match = { "alterac", "альтерак", "Альтерак" } },
+	{ key = "W", en = "Warsong Gulch",     short = "WSG", max = 10, minLevel = 10, maps = { [489] = true, [2106] = true }, match = { "warsong", "chanteguerre", "kriegshymnen" } },
+	{ key = "A", en = "Arathi Basin",      short = "AB",  max = 15, minLevel = 20, maps = { [529] = true, [2107] = true }, match = { "arathi" } },
+	{ key = "D", en = "Darkspear Islands", short = "DI",  max = 15, minLevel = 30, maps = { [2997] = true }, match = { "darkspear", "sombrelance", "dunkelspeer", "lanza negra" } },
+	{ key = "V", en = "Alterac Valley",    short = "AV",  max = 5,  minLevel = 51, maps = { [30] = true }, match = { "alterac", "альтерак", "Альтерак" } },
 }
 ns.BG = {}
-for _, bg in ipairs(ns.BGS) do ns.BG[bg.key] = bg end
+for _, bg in ipairs(ns.BGS) do
+	ns.BG[bg.key] = bg
+	bg.name = L[bg.en]
+	if ns.translated then -- the game knows its own names best
+		for map in pairs(bg.maps) do
+			local name = GetRealZoneText(map)
+			if name and name ~= "" then bg.name = name end
+		end
+		bg.match[#bg.match + 1] = bg.name:lower()
+		bg.match[#bg.match + 1] = L[bg.en]:lower()
+	end
+end
 
 ns.ROLES = {
-	{ key = "T", name = "Tank",   coords = { 0, 67, 67, 134 } },
-	{ key = "H", name = "Healer", coords = { 67, 134, 0, 67 } },
-	{ key = "D", name = "DPS",    coords = { 67, 134, 67, 134 } },
+	{ key = "T", name = L["Tank"],   coords = { 0, 67, 67, 134 } },
+	{ key = "H", name = L["Healer"], coords = { 67, 134, 0, 67 } },
+	{ key = "D", name = L["DPS"],    coords = { 67, 134, 67, 134 } },
 }
 ns.ROLE = {}
 for _, role in ipairs(ns.ROLES) do ns.ROLE[role.key] = role end
@@ -24,19 +37,20 @@ for _, role in ipairs(ns.ROLES) do ns.ROLE[role.key] = role end
 -- "code" is the letter used in addon messages. Never reuse or reorder codes.
 -- Specs are listed in talent-tree order, each with the role it usually plays.
 ns.CLASSES = {
-	{ code = "a", file = "WARRIOR", name = "Warrior", roles = "TD", icon = { 0, 64, 0, 64 },       specs = { { "Arms", "D" }, { "Fury", "D" }, { "Protection", "T" } } },
-	{ code = "b", file = "PALADIN", name = "Paladin", roles = "THD", icon = { 0, 64, 128, 192 },    specs = { { "Holy", "H" }, { "Protection", "T" }, { "Retribution", "D" } } },
-	{ code = "c", file = "HUNTER",  name = "Hunter",  roles = "D", icon = { 0, 64, 64, 128 },     specs = { { "Beast Mastery", "D" }, { "Marksmanship", "D" }, { "Survival", "D" } } },
-	{ code = "d", file = "ROGUE",   name = "Rogue",   roles = "D", icon = { 127, 190, 0, 64 },    specs = { { "Assassination", "D" }, { "Combat", "D" }, { "Subtlety", "D" } } },
-	{ code = "e", file = "PRIEST",  name = "Priest",  roles = "HD", icon = { 127, 190, 64, 128 },  specs = { { "Discipline", "H" }, { "Holy", "H" }, { "Shadow", "D" } } },
-	{ code = "f", file = "SHAMAN",  name = "Shaman",  roles = "HD", icon = { 64, 127, 64, 128 },   specs = { { "Elemental", "D" }, { "Enhancement", "D" }, { "Restoration", "H" } } },
-	{ code = "g", file = "MAGE",    name = "Mage",    roles = "D", icon = { 64, 127, 0, 64 },     specs = { { "Arcane", "D" }, { "Fire", "D" }, { "Frost", "D" } } },
-	{ code = "h", file = "WARLOCK", name = "Warlock", roles = "D", icon = { 190, 253, 64, 128 },  specs = { { "Affliction", "D" }, { "Demonology", "D" }, { "Destruction", "D" } } },
-	{ code = "i", file = "DRUID",   name = "Druid",   roles = "THD", icon = { 190, 253, 0, 64 },    specs = { { "Balance", "D" }, { "Feral", "D" }, { "Restoration", "H" } } },
+	{ code = "a", file = "WARRIOR", en = "Warrior", roles = "TD", icon = { 0, 64, 0, 64 },       specs = { { "Arms", "D" }, { "Fury", "D" }, { "Protection", "T" } } },
+	{ code = "b", file = "PALADIN", en = "Paladin", roles = "THD", icon = { 0, 64, 128, 192 },    specs = { { "Holy", "H" }, { "Protection", "T" }, { "Retribution", "D" } } },
+	{ code = "c", file = "HUNTER",  en = "Hunter",  roles = "D", icon = { 0, 64, 64, 128 },     specs = { { "Beast Mastery", "D" }, { "Marksmanship", "D" }, { "Survival", "D" } } },
+	{ code = "d", file = "ROGUE",   en = "Rogue",   roles = "D", icon = { 127, 190, 0, 64 },    specs = { { "Assassination", "D" }, { "Combat", "D" }, { "Subtlety", "D" } } },
+	{ code = "e", file = "PRIEST",  en = "Priest",  roles = "HD", icon = { 127, 190, 64, 128 },  specs = { { "Discipline", "H" }, { "Holy", "H" }, { "Shadow", "D" } } },
+	{ code = "f", file = "SHAMAN",  en = "Shaman",  roles = "HD", icon = { 64, 127, 64, 128 },   specs = { { "Elemental", "D" }, { "Enhancement", "D" }, { "Restoration", "H" } } },
+	{ code = "g", file = "MAGE",    en = "Mage",    roles = "D", icon = { 64, 127, 0, 64 },     specs = { { "Arcane", "D" }, { "Fire", "D" }, { "Frost", "D" } } },
+	{ code = "h", file = "WARLOCK", en = "Warlock", roles = "D", icon = { 190, 253, 64, 128 },  specs = { { "Affliction", "D" }, { "Demonology", "D" }, { "Destruction", "D" } } },
+	{ code = "i", file = "DRUID",   en = "Druid",   roles = "THD", icon = { 190, 253, 0, 64 },    specs = { { "Balance", "D" }, { "Feral", "D" }, { "Restoration", "H" } } },
 }
 -- "roles": what the class can do, whatever its talents.
 ns.CLASS, ns.CLASS_BY_FILE = {}, {}
 for _, class in ipairs(ns.CLASSES) do
+	class.name = ns.translated and LOCALIZED_CLASS_NAMES_MALE[class.file] or class.en
 	ns.CLASS[class.code] = class
 	ns.CLASS_BY_FILE[class.file] = class
 end
@@ -81,8 +95,8 @@ end
 ----------------------------------------------------------------------
 -- Languages, as two letters: "fr" for a frFR game client
 ----------------------------------------------------------------------
-ns.LANGUAGES = { en = "English", fr = "French", de = "German", es = "Spanish", it = "Italian", pt = "Portuguese",
-	ru = "Russian", ko = "Korean", zh = "Chinese" }
+ns.LANGUAGES = { en = L["English"], fr = L["French"], de = L["German"], es = L["Spanish"], it = L["Italian"], pt = L["Portuguese"],
+	ru = L["Russian"], ko = L["Korean"], zh = L["Chinese"] }
 
 function ns.Lang(locale) return locale:sub(1, 2):lower() end
 
@@ -169,8 +183,8 @@ local function SpecFromTraits(class)
 		local points = spent[info.groupID] or 0
 		if points > bestPoints then
 			bestPoints, best = points, order
-			for i, spec in ipairs(class.specs) do -- on English clients the name is a safer key than the order
-				if spec[1] == info.displayName then best = i end
+			for i, spec in ipairs(class.specs) do -- the name is a safer key than the order
+				if L[spec[1]] == info.displayName then best = i end
 			end
 		end
 	end
@@ -202,12 +216,18 @@ end
 
 function ns.SpecName(class, index)
 	local spec = class.specs[index]
-	return spec and spec[1]
+	return spec and L[spec[1]]
 end
 
+-- "Frost Mage", in the order of each language
 function ns.SpecClassText(class, index)
 	local spec = ns.SpecName(class, index)
-	return spec and (spec .. " " .. class.name) or class.name
+	return spec and (L["{spec} {class}"]:gsub("{(%l+)}", { spec = spec, class = class.name })) or class.name
+end
+
+function ns.EnglishSpecClass(class, index)
+	local spec = class.specs[index]
+	return spec and spec[1] .. " " .. class.en or class.en
 end
 
 ----------------------------------------------------------------------

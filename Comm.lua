@@ -4,6 +4,7 @@
 -- a chat channel, so a hidden channel only tells who uses PREA right now, and listings
 -- are sent to each of them by addon whisper. Both work across layers.
 local _, ns = ...
+local L = ns.L
 
 local PREFIX = "PREABG"
 local VERSION = "5"
@@ -462,7 +463,7 @@ function Comm.ListOnBlizzard(bgs)
 	if not (C_LFGList and C_LFGList.CreateListing) then return end
 	local exists = C_LFGList.HasActiveEntryInfo()
 	if exists and not PREACharDB.blizzardListed then
-		ns.Print("You already have a listing in Blizzard's Group Finder, so PREA left it as it is.")
+		ns.Print(L["You already have a listing in Blizzard's Group Finder, so PREA left it as it is."])
 		return
 	end
 	local best, bestLevel, activities = {}, {}, {}
@@ -475,7 +476,7 @@ function Comm.ListOnBlizzard(bgs)
 	end
 	for key in bgs:gmatch(".") do activities[#activities + 1] = best[key] end
 	if #activities == 0 then
-		ns.Print("Blizzard's Group Finder has no activity for these battlegrounds.")
+		ns.Print(L["Blizzard's Group Finder has no activity for these battlegrounds."])
 		return
 	end
 	-- Blizzard's own form requires a role and a play style.
@@ -497,7 +498,7 @@ end
 function Comm.OnBlizzardFailed()
 	if not PREACharDB.blizzardListed or C_LFGList.HasActiveEntryInfo() then return end
 	PREACharDB.blizzardListed = nil
-	ns.Print("Blizzard's Group Finder refused the listing. Your PREA listing is not affected.")
+	ns.Print(L["Blizzard's Group Finder refused the listing. Your PREA listing is not affected."])
 end
 
 function Comm.UnlistOnBlizzard()
@@ -507,7 +508,7 @@ function Comm.UnlistOnBlizzard()
 		C_LFGList.RemoveListing()
 		C_Timer.After(3, function()
 			if not ns.active and C_LFGList.HasActiveEntryInfo() then
-				ns.Print("Your group is still in Blizzard's Group Finder. Please remove it there.")
+				ns.Print(L["Your group is still in Blizzard's Group Finder. Please remove it there."])
 			end
 		end)
 	end
@@ -608,13 +609,13 @@ function Comm.PrintStatus()
 		for _, l in pairs(list) do
 			if l.kind == "solo" then solo = solo + 1 else group = group + 1 end
 		end
-		return ("%d solo, %d groups"):format(solo, group)
+		return L["%d solo, %d groups"]:format(solo, group)
 	end
-	ns.Print(("version %s, channel %s"):format(ns.VERSION, Comm.ChannelID() and "connected" or "not connected"))
-	ns.Print(("PREA users online now: %d"):format(Comm.MemberCount()))
-	ns.Print("Listings from PREA: " .. Count(Comm.listings))
-	ns.Print(("Listings from Blizzard's Group Finder: %s (the game found %d)"):format(Count(Comm.blizzard), Comm.found))
-	ns.Print(("Messages waiting: %d, last result: %s"):format(#queue, tostring(Comm.lastResult)))
+	ns.Print(L["version %s, channel %s"]:format(ns.VERSION, Comm.ChannelID() and L["connected"] or L["not connected"]))
+	ns.Print(L["PREA users online now: %d"]:format(Comm.MemberCount()))
+	ns.Print(L["Listings from PREA: %s"]:format(Count(Comm.listings)))
+	ns.Print(L["Listings from Blizzard's Group Finder: %s (the game found %d)"]:format(Count(Comm.blizzard), Comm.found))
+	ns.Print(L["Messages waiting: %d, last result: %s"]:format(#queue, tostring(Comm.lastResult)))
 end
 
 function Comm.Init()

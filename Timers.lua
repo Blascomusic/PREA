@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Battleground tools: who holds each base, captures in progress, and who wins when.
 local _, ns = ...
+local L = ns.L
 local W = ns.W
 local Timers = {}
 ns.Timers = Timers
@@ -154,7 +155,7 @@ end
 ----------------------------------------------------------------------
 local function WinText(now)
 	if not game.rates then return "", COLORS.N end
-	if not score then return "Waiting for the score", COLORS.N end
+	if not score then return L["Waiting for the score"], COLORS.N end
 	local held, captures = { 0, 0 }, {}
 	for _, base in pairs(bases) do
 		if base.attack then
@@ -173,10 +174,10 @@ local function WinText(now)
 		points[side] = score[side] >= score.goal and score.goal or math.min(score.goal - 0.01, score[side] + coming)
 	end
 	local winner, left, a, h = Timers.Predict(points, score.goal, held, captures, game.rates)
-	if not left then return "Nobody is scoring", COLORS.N end
+	if not left then return L["Nobody is scoring"], COLORS.N end
 	local final = ("|cff66a6ff%d|r - |cffff594d%d|r"):format(a + 0.5, h + 0.5)
-	if left == 0 then return winner and SIDES[winner] .. " wins!" or "Draw!", COLORS[winner or "N"], final end
-	return winner and ("%s wins in %s"):format(SIDES[winner], Clock(left)) or "Draw in " .. Clock(left), COLORS[winner or "N"], final
+	if left == 0 then return winner and L["%s wins!"]:format(L[SIDES[winner]]) or L["Draw!"], COLORS[winner or "N"], final end
+	return winner and L["%s wins in %s"]:format(L[SIDES[winner]], Clock(left)) or L["Draw in %s"]:format(Clock(left)), COLORS[winner or "N"], final
 end
 
 -- Which boss is this unit?
@@ -263,16 +264,16 @@ local function Paint()
 	if game.flag then
 		count = count + 1
 		if flagBack and now >= flagBack then flagBack = nil end
-		Fill(frame.rows[count], carrierSide == "A" and 43 or carrierSide == "H" and 44 or 45, carrier and "Flag: " .. carrier or "Flag",
+		Fill(frame.rows[count], carrierSide == "A" and 43 or carrierSide == "H" and 44 or 45, carrier and L["Flag"] .. ": " .. carrier or L["Flag"],
 			COLORS[carrierSide or "N"], flagBack and Clock(flagBack - now) or "", flagBack and (flagBack - now) / FLAG_BACK or nil)
 	end
 	for i = count + 1, MAX_ROWS do frame.rows[i]:Hide() end
 
 	local text, color, final = WinText(now)
-	if game.attacksOnly then text = count == 0 and "Nothing under attack" or "Under attack" end
+	if game.attacksOnly then text = count == 0 and L["Nothing under attack"] or L["Under attack"] end
 	frame.win:SetText(text)
 	frame.win:SetTextColor(color[1], color[2], color[3])
-	frame.final:SetText(final and "Final score: " .. final or "")
+	frame.final:SetText(final and L["Final score:"] .. " " .. final or "")
 	local top = TOP + (game.attacksOnly and 19 or 36)
 	PaintBosses(now)
 	local first = game.bosses and #BOSSES * ROW_HEIGHT + 4 or 0 -- the bosses come before the rest
@@ -343,7 +344,7 @@ local function StartPreview()
 	local now = GetTime()
 	for name, example in pairs({ Camp = { 33 }, Ruins = { 216 }, ["Abandoned Tower"] = { 152, 42 }, ["Shipwreck Cove"] = { 148 } }) do
 		local state = ICONS[example[1]]
-		bases[name] = { name = name, icon = example[1], side = state.side, attack = state.attack, order = state.order, ends = example[2] and now + example[2] }
+		bases[name] = { name = L[name], icon = example[1], side = state.side, attack = state.attack, order = state.order, ends = example[2] and now + example[2] }
 	end
 	score, scored = { 1240, 1310, goal = 2000 }, { now, now }
 	carrier, carrierSide = "Lyra Moonbrook", "A"
@@ -351,7 +352,7 @@ end
 
 function Timers.Toggle()
 	if bg and not game then
-		ns.Print("There is nothing to time in Warsong Gulch: the flag carrier is in the enemy list (/preaen).")
+		ns.Print(L["There is nothing to time in Warsong Gulch: the flag carrier is in the enemy list (/preaen)."])
 		return
 	end
 	if bg then
@@ -393,7 +394,7 @@ function Timers.OnSetting()
 end
 
 function Timers.Init()
-	frame = W.Floating("PREATimers", "timer", { 190, -220 }, "Timers", WIDTH + 10, Timers.Toggle)
+	frame = W.Floating("PREATimers", "timer", { 190, -220 }, L["Timers"], WIDTH + 10, Timers.Toggle)
 	-- The smallest window is drawn around icons of exactly 18 pixels.
 	function frame.smallest() return math.min(1.5, 1 / Pixels(UIParent)) end
 	Timers.frame = frame

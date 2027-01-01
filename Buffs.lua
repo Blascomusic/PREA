@@ -3,6 +3,7 @@
 -- Battleground tools: the buffs you still miss, among those the classes of your team can give.
 -- Only before the battleground starts.
 local _, ns = ...
+local L = ns.L
 local W = ns.W
 local Buffs = {}
 ns.Buffs = Buffs
@@ -14,7 +15,7 @@ local LIST = {
 	{ class = "PRIEST", spells = { 1243, 21562 } },  -- Power Word: Fortitude, Prayer of Fortitude
 	{ class = "MAGE", spells = { 1459, 23028 } },    -- Arcane Intellect, Arcane Brilliance
 	{ class = "DRUID", spells = { 1126, 21849 } },   -- Mark of the Wild, Gift of the Wild
-	{ class = "PALADIN", label = "Paladin blessing", -- Might, Wisdom, Kings, Light, Sanctuary and the greater ones
+	{ class = "PALADIN", label = L["Paladin blessing"], -- Might, Wisdom, Kings, Light, Sanctuary and the greater ones
 		spells = { 19740, 19742, 20217, 19977, 20911, 25782, 25894, 25898, 25890, 25899 } },
 }
 local EXAMPLE = { PRIEST = true, MAGE = true, PALADIN = true }
@@ -90,7 +91,7 @@ local function Paint()
 	end
 	for i = count + 1, #frame.rows do frame.rows[i]:Hide() end
 	frame.empty:SetShown(count == 0)
-	frame.empty:SetText(hidden and "Hidden by the game for now" or "Nothing missing")
+	frame.empty:SetText(hidden and L["Hidden by the game for now"] or L["Nothing missing"])
 	frame:SetSize(WIDTH + 8, TOP + math.max(1, count) * ROW_HEIGHT + 5)
 end
 
@@ -116,7 +117,7 @@ function Buffs.Toggle()
 	if lobby then
 		choice = not frame:IsShown()
 	elseif kind == "pvp" and not preview then
-		ns.Print("Missing buffs are only shown before the battleground starts.")
+		ns.Print(L["Missing buffs are only shown before the battleground starts."])
 		return
 	else
 		preview = not preview
@@ -133,7 +134,7 @@ function Buffs.OnSetting()
 end
 
 function Buffs.Init()
-	frame = W.Floating("PREABuffs", "buff", { 400, -220 }, "Missing buffs", WIDTH + 8, Buffs.Toggle)
+	frame = W.Floating("PREABuffs", "buff", { 400, -220 }, L["Missing buffs"], WIDTH + 8, Buffs.Toggle)
 	Buffs.frame = frame
 	frame.empty = W.Text(frame, "GameFontHighlightSmallOutline", 8, TOP + 3, WIDTH - 8)
 	frame.rows = {}

@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Battleground tools: the enemy team in a small window, with health bars. A click targets the player.
 local _, ns = ...
+local L = ns.L
 local W = ns.W
 local Enemies = {}
 ns.Enemies = Enemies
@@ -67,7 +68,7 @@ function Enemies.ShowHealth(unit, bar, text)
 	local dead = UnitIsDeadOrGhost(unit)
 	if Readable(dead) and dead then
 		bar:SetValue(0)
-		if text then text:SetText("Dead") end
+		if text then text:SetText(L["Dead"]) end
 		return true, true
 	end
 	local ok, health = pcall(UnitHealthPercent, unit, true)
@@ -162,12 +163,12 @@ local function Apply()
 			row.carrier = carriers[ns.NameKey(enemy.name)] or false
 			row.class:Set({ { icon = enemy.class } }, 14)
 			row.bar:SetValue(enemy.health or 1) -- the next look, a moment later, gives the real one
-			if enemy.health then row.percent:SetText(enemy.health > 0 and ("%d%%"):format(100 * enemy.health + 0.5) or "Dead") end
+			if enemy.health then row.percent:SetText(enemy.health > 0 and ("%d%%"):format(100 * enemy.health + 0.5) or L["Dead"]) end
 			PaintName(row)
 		end
 	end
 	frame:SetSize(width + 8, TOP + math.max(1, count) * ROW_HEIGHT + 5)
-	frame.title:SetText(("Enemies (%d)"):format(count))
+	frame.title:SetText(L["Enemies (%d)"]:format(count))
 	frame.empty:SetShown(count == 0)
 	frame:SetShown(Wanted() and true or false)
 	Paint()
@@ -275,12 +276,12 @@ local EXAMPLE = { { "Aldren Brightshield", "b", 1 }, { "Mirelle Dawnfield", "e",
 -- In a battleground: shows or hides the list. Elsewhere: an example, to choose its place.
 function Enemies.Toggle()
 	if InCombatLockdown() then
-		ns.Print("The game doesn't allow this during a fight.")
+		ns.Print(L["The game doesn't allow this during a fight."])
 		return
 	end
 	if inside then
 		if not size then
-			ns.Print("There is no enemy list in Alterac Valley.")
+			ns.Print(L["There is no enemy list in Alterac Valley."])
 			return
 		end
 		choice = not frame:IsShown()
@@ -346,7 +347,7 @@ local function CreateMenu()
 	back:SetBackdropBorderColor(0.6, 0.6, 0.6)
 	local title = W.Text(back, "GameFontNormalSmall", 9, 8, 118)
 	function menu:ShowName() title:SetText(self:GetAttribute("enemy")) end
-	for i, choice in ipairs({ { "target", "Target" }, { "focus", "Set Focus" }, { "send", "Send target priority" }, { "cancel", "Cancel" } }) do
+	for i, choice in ipairs({ { "target", L["Target"] }, { "focus", L["Set Focus"] }, { "send", L["Send target priority"] }, { "cancel", L["Cancel"] } }) do
 		local b = CreateFrame("Button", "PREAEnemyMenu" .. i, menu, "SecureActionButtonTemplate")
 		menu[choice[1]] = b
 		b:SetPoint("TOPLEFT", 5, -(22 + (i - 1) * 16))
@@ -367,10 +368,10 @@ local function CreateMenu()
 end
 
 function Enemies.Init()
-	frame = W.Floating("PREAEnemies", "enemy", { 20, -220 }, "Enemies", WIDTH + 8, Enemies.Toggle)
+	frame = W.Floating("PREAEnemies", "enemy", { 20, -220 }, L["Enemies"], WIDTH + 8, Enemies.Toggle)
 	Enemies.frame = frame
 	frame.empty = W.Text(frame, "GameFontDisableSmall", 8, TOP + 2, WIDTH - 8)
-	frame.empty:SetText("Waiting for scores...")
+	frame.empty:SetText(L["Waiting for scores..."])
 	frame.OnFade = Paint -- the dark part of the bars fades with the window
 
 	CreateMenu()

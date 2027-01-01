@@ -3,6 +3,7 @@
 -- The last players we grouped with, and adding them as friends.
 -- This list stays on this computer: it is never sent to anyone.
 local _, ns = ...
+local L = ns.L
 
 local MAX = 20
 local waiting = false
@@ -111,5 +112,5 @@ function ns.AddFriend(name)
 		C_FriendList.AddFriend(name)
 		return
 	end
-	ns.Print("The game can't add friends right now. Try again later, or use its own friends window.")
+	ns.Print(L["The game can't add friends right now. Try again later, or use its own friends window."])
 end

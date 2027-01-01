@@ -2,7 +2,8 @@
 -- Copyright (C) 2026 Blasco
 -- Listing state, automatic delisting, invites and messages.
 local ADDON, ns = ...
-ns.VERSION = "0.9.6 beta"
+local L = ns.L
+ns.VERSION = "0.9.7 beta"
 ns.GITHUB = "https://github.com/Blascomusic/PREA" -- shown in the About tab
 local Comm = ns.Comm
 
@@ -118,11 +119,11 @@ end
 ----------------------------------------------------------------------
 -- Each returns true, or false and the reason.
 function ns.QueueSolo(form)
-	if InHomeGroup() then return false, "You are already in a group." end
-	if InBattleground() then return false, "You can't queue from inside a battleground." end
-	if ns.Level() < ns.MIN_LEVEL then return false, "Battlegrounds open at level 10." end
+	if InHomeGroup() then return false, L["You are already in a group."] end
+	if InBattleground() then return false, L["You can't queue from inside a battleground."] end
+	if ns.Level() < ns.MIN_LEVEL then return false, L["Battlegrounds open at level 10."] end
 	local bgs = ns.BGKeys(form.bgs)
-	if bgs == "" then return false, "Select at least one battleground." end
+	if bgs == "" then return false, L["Select at least one battleground."] end
 	local class, spec = ns.GetPlayerSpec()
 	ns.active = { kind = "solo", class = class.code, spec = spec, roles = form.roles, level = ns.Level(), lang = PREACharDB.lang,
 		bgs = bgs, comment = form.comment }
@@ -132,16 +133,16 @@ function ns.QueueSolo(form)
 end
 
 function ns.QueueGroup(form)
-	if not IsLeader() then return false, "Only the group leader can list the group." end
-	if InBattleground() then return false, "You can't queue from inside a battleground." end
+	if not IsLeader() then return false, L["Only the group leader can list the group."] end
+	if InBattleground() then return false, L["You can't queue from inside a battleground."] end
 	if ns.GroupCount() >= form.size then
-		return false, ("Your group already has %d players. Choose a bigger size."):format(ns.GroupCount())
+		return false, L["Your group already has %d players. Choose a bigger size."]:format(ns.GroupCount())
 	end
 	local bgs = ns.BGKeys(form.bgs, form.size)
-	if bgs == "" then return false, "Select at least one battleground." end
+	if bgs == "" then return false, L["Select at least one battleground."] end
 	local outsider, level = OutsideBracket(bgs)
 	if outsider then
-		return false, ("%s is level %d, outside your %s bracket."):format(outsider, level, ns.BracketText(ns.Level()))
+		return false, L["%s is level %d, outside your %s bracket."]:format(outsider, level, ns.BracketText(ns.Level()))
 	end
 	local classes = ""
 	for _, class in ipairs(ns.CLASSES) do if form.want[class.code] then classes = classes .. class.code end end
@@ -173,18 +174,18 @@ function ns.CheckListing()
 	local active = ns.active
 	if not active then return end
 	if InBattleground() then
-		ns.Unqueue("You entered a battleground: you left the premade queue.")
+		ns.Unqueue(L["You entered a battleground: you left the premade queue."])
 	elseif active.kind == "solo" then
 		if InHomeGroup() and IsLeader() then
-			ns.Unqueue("Your group has started: use Create a group to find more players.")
+			ns.Unqueue(L["Your group has started: use Create a group to find more players."])
 			ns.UI.StartGroup(active.bgs)
 		elseif InHomeGroup() then
-			ns.Unqueue("You joined a group: you left the premade queue.")
+			ns.Unqueue(L["You joined a group: you left the premade queue."])
 		end
 	elseif not IsLeader() then
-		ns.Unqueue("You are no longer the group leader: the group left the premade queue.")
+		ns.Unqueue(L["You are no longer the group leader: the group left the premade queue."])
 	elseif ns.GroupCount() >= active.size then
-		ns.Unqueue("Your group is complete: it left the premade queue.")
+		ns.Unqueue(L["Your group is complete: it left the premade queue."])
 	else
 		local have = ns.CountRoles(active.need)
 		if ns.GroupCount() ~= active.count or ns.PackRoles(active.need, have) ~= ns.PackRoles(active.need, active.have) then
@@ -202,9 +203,9 @@ local SOUND_GAP = 30
 
 -- The sounds to choose from, all from the game, the discreet ones first
 ns.TONES = {
-	{ "MAP_PING", "Map ping" }, { "TELL_MESSAGE", "Whisper" }, { "UI_BNET_TOAST", "Friend online" },
-	{ "IG_PLAYER_INVITE", "Group invite" }, { "AUCTION_WINDOW_OPEN", "Auction house" }, { "IG_QUEST_LIST_COMPLETE", "Quest complete" },
-	{ "IG_PVP_UPDATE", "PvP update" }, { "READY_CHECK", "Ready check" }, { "ALARM_CLOCK_WARNING_3", "Alarm clock" }, { "RAID_WARNING", "Raid warning" },
+	{ "MAP_PING", L["Map ping"] }, { "TELL_MESSAGE", L["Whisper"] }, { "UI_BNET_TOAST", L["Friend online"] },
+	{ "IG_PLAYER_INVITE", L["Group invite"] }, { "AUCTION_WINDOW_OPEN", L["Auction house"] }, { "IG_QUEST_LIST_COMPLETE", L["Quest complete"] },
+	{ "IG_PVP_UPDATE", L["PvP update"] }, { "READY_CHECK", L["Ready check"] }, { "ALARM_CLOCK_WARNING_3", L["Alarm clock"] }, { "RAID_WARNING", L["Raid warning"] },
 }
 
 function ns.PlayAlert() PlaySound(SOUNDKIT[PREADB.alertTone] or SOUNDKIT.MAP_PING) end
@@ -233,9 +234,9 @@ function ns.OnArrival(l)
 	ns.UI.UpdateDot()
 	if PREADB.chatAlerts then
 		if l.kind == "solo" then
-			ns.Print(("%s (%s) is looking for a group."):format(l.name, ns.SpecClassText(ns.CLASS[l.class], l.spec)))
+			ns.Print(L["%s (%s) is looking for a group."]:format(l.name, ns.SpecClassText(ns.CLASS[l.class], l.spec)))
 		else
-			ns.Print(("%s's group is looking for players for %s."):format(l.name, ns.BGNames(l.bgs)))
+			ns.Print(L["%s's group is looking for players for %s."]:format(l.name, ns.BGNames(l.bgs)))
 		end
 	end
 	if PREADB.alertSound and GetTime() - lastSound >= SOUND_GAP then
@@ -339,7 +340,11 @@ ns.ASK_TEXT = "Hello, {spec} available for {bg}"
 
 function ns.InvitationText(bgKey, other)
 	local class, spec = ns.GetPlayerSpec()
-	local words = { spec = ns.SpecClassText(class, spec), bg = ns.BG[bgKey] and ns.BG[bgKey].name or other }
+	local bg = ns.BG[bgKey]
+	local words = { spec = ns.SpecClassText(class, spec), bg = bg and bg.name or other }
+	if PREADB.askText == ns.ASK_TEXT then -- the text is in English, so are its words
+		words = { spec = ns.EnglishSpecClass(class, spec), bg = bg and bg.en or other }
+	end
 	return (PREADB.askText:gsub("[%c|]", ""):gsub("{(%l+)}", words))
 end
 
@@ -355,7 +360,7 @@ end
 local waitingForRaid = {}
 function ns.Invite(name)
 	if InHomeGroup() and not (UnitIsGroupLeader("player", LE_PARTY_CATEGORY_HOME) or UnitIsGroupAssistant("player", LE_PARTY_CATEGORY_HOME)) then
-		ns.Print("Only the group leader or an assistant can invite.")
+		ns.Print(L["Only the group leader or an assistant can invite."])
 		return
 	end
 	-- A party holds 5 players: it must become a raid before the sixth.

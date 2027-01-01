@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.7-beta
+
+- PREA now speaks the language of your game: French, German, Spanish, Italian, Portuguese, Russian, Korean and Chinese (simplified and traditional). English everywhere else. Messages sent to other players stay in English by default.
+- New files: restart the game after the update, a /reload is not enough.
+
 ## 0.9.6-beta
 
 - Timers in Alterac Valley: the health of Vanndar, Balinda, Drek'Thar and Galvangar, while someone of your team is close to them and looks at them.

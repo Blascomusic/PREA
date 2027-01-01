@@ -4,6 +4,7 @@
 -- Addons may not write in the chat during a match, but a click on a secure button may run "/i ...",
 -- like a macro. Nothing is ever sent without a click.
 local _, ns = ...
+local L = ns.L
 local W = ns.W
 local Calls = {}
 ns.Calls = Calls
@@ -50,7 +51,7 @@ local function Apply()
 		row:SetShown(place ~= nil)
 		if place then
 			local name = place[2] or place[1]
-			row.text:SetText(place[1])
+			row.text:SetText(L[place[1]])
 			SetCall(row.inc, place[3] or "inc " .. name)
 			SetCall(row.safe, name .. " safe")
 		else
@@ -79,12 +80,12 @@ end
 -- In a battleground: shows or hides the window. Elsewhere: an example, to choose its place.
 function Calls.Toggle()
 	if InCombatLockdown() then
-		ns.Print("The game doesn't allow this during a fight.")
+		ns.Print(L["The game doesn't allow this during a fight."])
 		return
 	end
 	if inside then
 		if not bg or not PLACES[bg.key] then
-			ns.Print("There are no calls for this battleground.")
+			ns.Print(L["There are no calls for this battleground."])
 			return
 		end
 		choice = not frame:IsShown()
@@ -102,7 +103,7 @@ end
 
 local function CreateCall(row, text, x, width)
 	local b = W.Button(row, text, x, 1, width, 19, function(self)
-		if preview then ns.Print("Example, nothing was sent: " .. self.call) end
+		if preview then ns.Print(L["Example, nothing was sent:"] .. " " .. self.call) end
 	end, "SecureActionButtonTemplate")
 	b:RegisterForClicks("LeftButtonUp")
 	b:SetAttribute("useOnKeyDown", false)
@@ -111,7 +112,7 @@ local function CreateCall(row, text, x, width)
 end
 
 function Calls.Init()
-	frame = W.Floating("PREACalls", "call", { 400, -330 }, "Calls", WIDTH + 8, Calls.Toggle)
+	frame = W.Floating("PREACalls", "call", { 400, -330 }, L["Calls"], WIDTH + 8, Calls.Toggle)
 	Calls.frame = frame
 	frame.rows = {}
 	for i = 1, MAX_ROWS do
@@ -120,8 +121,8 @@ function Calls.Init()
 		row:SetPoint("TOPLEFT", 4, -(TOP + (i - 1) * ROW_HEIGHT))
 		row:SetSize(WIDTH, ROW_HEIGHT)
 		row.text = W.Text(row, "GameFontHighlightSmallOutline", 4, 5, 102)
-		row.inc = CreateCall(row, "Call inc", 108, 62)
-		row.safe = CreateCall(row, "|cff40ff40Safe|r", 172, 44)
+		row.inc = CreateCall(row, L["Call inc"], 108, 62)
+		row.safe = CreateCall(row, "|cff40ff40" .. L["Safe"] .. "|r", 172, 44)
 		row:Hide()
 	end
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")

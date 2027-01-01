@@ -2,6 +2,7 @@
 -- Copyright (C) 2026 Blasco
 -- Small widgets drawn with the original 2005-2007 textures.
 local _, ns = ...
+local L = ns.L
 local W = {}
 ns.W = W
 
@@ -62,10 +63,15 @@ function W.Strip(parent, font, x, y, width, justify)
 				texts = texts + 1
 				part = Label(texts)
 				part:SetWidth(0)
+				if ns.translated then part:SetTextScale(1) end
 				part:SetText(item[1])
 				part:SetTextColor(item[2] or 1, item[3] or 1, item[4] or 1)
 				w = part:GetStringWidth()
 				local room = width - used - (item.keep or 0)
+				if w > room and ns.translated and room > 0 then
+					part:SetTextScale(math.max(0.7, room / w * 0.99))
+					w = part:GetStringWidth()
+				end
 				if w > room then
 					w = math.max(1, room)
 					part:SetWidth(w)
@@ -103,12 +109,27 @@ function W.Texture(parent, layer, file, x, y, w, h, l, r, t, b)
 	return tex
 end
 
+-- Translations can be longer than the English texts: a text too long for its place gets smaller,
+-- down to 70%. Texts on several lines are left alone.
+function W.Shrink(fs, width)
+	if not ns.translated then return end
+	local SetText = fs.SetText
+	function fs:SetText(text)
+		SetText(self, text)
+		if self:CanWordWrap() or issecretvalue(text) then return end
+		self:SetTextScale(1)
+		local w = self:GetUnboundedStringWidth()
+		if w > width then self:SetTextScale(math.max(0.7, width / w * 0.99)) end
+	end
+end
+
 function W.Text(parent, font, x, y, w, justify)
 	local fs = parent:CreateFontString(nil, "OVERLAY", font)
 	fs:SetPoint("TOPLEFT", x, -y)
 	if w then
 		fs:SetWidth(w)
 		fs:SetWordWrap(false)
+		W.Shrink(fs, w)
 	end
 	fs:SetJustifyH(justify or "LEFT")
 	return fs
@@ -141,6 +162,13 @@ function W.Button(parent, text, x, y, w, h, onClick, template)
 	b:SetHighlightFontObject(small and "GameFontHighlightSmall" or "GameFontHighlight")
 	b:SetDisabledFontObject(small and "GameFontDisableSmall" or "GameFontDisable")
 	b:SetText(text)
+	if ns.translated then
+		local label = b:GetFontString()
+		label:SetWordWrap(false)
+		W.Shrink(label, w - 10)
+		function b:SetText(new) label:SetText(new) end
+		b:SetText(text)
+	end
 	-- A secure button keeps its own click, ours comes after.
 	b[template and "HookScript" or "SetScript"](b, "OnClick", function(self)
 		W.Sound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
@@ -235,7 +263,7 @@ function W.RoleCounter(parent, role, x, y, onChange)
 	o:EnableMouse(true)
 	W.Tooltip(o, function(_, tip)
 		tip:AddLine(role.name)
-		tip:AddLine("Hold Shift and click: 5 at a time", 1, 1, 1)
+		tip:AddLine(L["Hold Shift and click: 5 at a time"], 1, 1, 1)
 	end)
 	return o
 end
@@ -317,7 +345,7 @@ function W.Box(parent, title, x, y, w, h)
 	box:SetBackdrop(W.BOX)
 	box:SetBackdropColor(0, 0, 0, 0.5)
 	box:SetBackdropBorderColor(0.6, 0.6, 0.6)
-	W.Text(box, "GameFontNormalSmall", 10, 8):SetText(title)
+	W.Text(box, "GameFontNormalSmall", 10, 8, w - 20):SetText(title)
 	return box
 end
 
